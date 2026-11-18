@@ -8,7 +8,7 @@ for the prompt.
 
 Same sources and conventions as dashboard.py, so the two never disagree: the
 broker's daily equity curve from the first decision cycle, IEX daily SPY
-closes, Sharpe annualised over 252 days with a zero risk-free rate. The two
+closes adjusted for dividends and splits (total return), Sharpe annualised over 252 days with a zero risk-free rate. The two
 series are joined on date rather than paired by position; on the account's
 own history (68 days to 2026-10-19) every date matched.
 
@@ -166,7 +166,7 @@ def _agent_equity_curve(mode: str, start: datetime, now: datetime) -> list[tuple
 
 
 def _spy_closes(start: datetime, now: datetime) -> list[tuple[str, float]]:
-    from alpaca.data.enums import DataFeed
+    from alpaca.data.enums import Adjustment, DataFeed
     from alpaca.data.requests import StockBarsRequest
     from alpaca.data.timeframe import TimeFrame
 
@@ -177,6 +177,9 @@ def _spy_closes(start: datetime, now: datetime) -> list[tuple[str, float]]:
         start=start - timedelta(days=1),
         end=now,
         feed=DataFeed.IEX,
+        # Total return, as dashboard.fetch_spy_closes: RAW drops SPY's dividends
+        # while the agent's equity includes its own.
+        adjustment=Adjustment.ALL,
     ))
     return [(bar.timestamp.date().isoformat(), float(bar.close)) for bar in bars["SPY"]]
 

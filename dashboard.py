@@ -1,7 +1,7 @@
 """Generate a static HTML performance dashboard: agent portfolio vs. buy-and-hold SPY.
 
 Pulls the account's daily equity curve from Alpaca's portfolio-history endpoint,
-pulls SPY daily closes for the same window, indexes both to a $100k start, and
+pulls dividend-adjusted SPY daily closes for the same window, indexes both to a $100k start, and
 renders a self-contained dashboard.html (no server, no external requests at
 view time) alongside the decision-cycle / trade log from trading_agent.db.
 
@@ -138,7 +138,7 @@ def fetch_spy_closes(start: str, end: str) -> list[tuple[str, float]]:
     """Daily SPY closing prices between start and end (inclusive), as trading-day sequence."""
     from alpaca.data.requests import StockBarsRequest
     from alpaca.data.timeframe import TimeFrame
-    from alpaca.data.enums import DataFeed
+    from alpaca.data.enums import Adjustment, DataFeed
 
     client = _data_client()
     req = StockBarsRequest(
@@ -147,6 +147,10 @@ def fetch_spy_closes(start: str, end: str) -> list[tuple[str, float]]:
         start=datetime.fromisoformat(start).replace(tzinfo=timezone.utc),
         end=datetime.fromisoformat(end).replace(hour=23, minute=59, tzinfo=timezone.utc),
         feed=DataFeed.IEX,
+        # Total return, not price return. alpaca-py defaults to RAW, which drops
+        # SPY's dividends while the agent's equity keeps every dividend its own
+        # holdings pay — a benchmark understated by each quarter's payout.
+        adjustment=Adjustment.ALL,
     )
     bars = client.get_stock_bars(req)
     return [(bar.timestamp.date().isoformat(), float(bar.close)) for bar in bars["SPY"]]
@@ -544,7 +548,7 @@ DASHBOARD_TEMPLATE = r"""<!doctype html>
     </div>
     <div class="chart-wrap" id="chart-wrap"></div>
     <table class="hidden" id="data-table"></table>
-    <p class="caveat">Agent equity and SPY closes are paired by trading-day sequence, not raw date string — Alpaca's account-history day markers and market-data bar dates don't always land on identical UTC calendar days.</p>
+    <p class="caveat">SPY closes are dividend- and split-adjusted (total return), so earlier closes read slightly below the quoted price. Agent equity and SPY closes are paired by trading-day sequence, not raw date string — Alpaca's account-history day markers and market-data bar dates don't always land on identical UTC calendar days.</p>
   </div>
 
   <div class="card" id="behavioral-card">
