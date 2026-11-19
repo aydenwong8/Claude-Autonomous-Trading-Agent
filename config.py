@@ -318,6 +318,15 @@ EDGAR_CALLS_PER_SEC = 5
 EDGAR_CACHE_DIR = "cache/edgar"
 # Cached companyfacts files unused this long are deleted (~3.6 MB each).
 EDGAR_CACHE_MAX_AGE_DAYS = 30
+
+# --- Dashboard holdings info (holdings_info.py) ---------------------------------
+# Finnhub's industry per holding, cached so each daily render costs ~no calls.
+INDUSTRY_CACHE_PATH = "cache/industry.json"
+INDUSTRY_CACHE_DAYS = 30
+# Funds have no Finnhub industry; they are labelled "ETF" without a lookup.
+ETF_SYMBOLS = frozenset({"SPY", "QQQ"})
+# Per-holding beta: trailing daily returns against SPY.
+HOLDING_BETA_LOOKBACK_DAYS = 252
 FILINGS_LOOKBACK_DAYS = 90
 # 20 quarters = the "5y" in pe_ttm_5y_range; fewer than 8 points shows no range.
 FUNDAMENTALS_HISTORY_QUARTERS = 20

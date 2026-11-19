@@ -195,6 +195,9 @@ class FinnhubClient:
         return self._call("/calendar/earnings", symbol=symbol,
                           **{"from": start.isoformat(), "to": end.isoformat()})
 
+    def profile(self, symbol: str) -> dict[str, Any]:
+        return self._call("/stock/profile2", symbol=symbol)
+
     def earnings_history(self, symbol: str) -> list[dict[str, Any]]:
         return self._call("/stock/earnings", symbol=symbol, limit=4)
 
