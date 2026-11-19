@@ -166,7 +166,8 @@ def fetch_decision_log(db_path: str) -> list[dict]:
     log = []
     for cid, ts, mode, cash, equity in cycles:
         trades = conn.execute(
-            """SELECT symbol, side, notional_usd, is_valid, rejection_reason, order_status
+            """SELECT symbol, side, notional_usd, is_valid, rejection_reason, order_status,
+                      reasoning
                FROM trades WHERE cycle_id = ? ORDER BY id""",
             (cid,),
         ).fetchall()
@@ -185,6 +186,7 @@ def fetch_decision_log(db_path: str) -> list[dict]:
                         "is_valid": bool(t[3]),
                         "rejection_reason": t[4],
                         "order_status": t[5],
+                        "reasoning": t[6],
                     }
                     for t in trades
                 ],
