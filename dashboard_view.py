@@ -60,18 +60,37 @@ def _usd0(x: float) -> str:
     return f"${round(x):,}"
 
 
+# order_status prefixes broker.execute_trades writes when an accepted trade
+# never became an order this run (see CLAUDE.md, "Orders in flight").
+UNSENT_PREFIXES = ("submit_failed", "duplicate_suppressed")
+
+
+def was_sent(trade: dict) -> bool:
+    """A valid trade that actually reached the broker in this cycle."""
+    status = trade.get("order_status")
+    return bool(trade["is_valid"]) and status is not None and not status.startswith(UNSENT_PREFIXES)
+
+
 def tag_cycle(cycle: dict) -> dict:
-    """A copy of a decision-log cycle with a `tag` and a one-line `summary`."""
+    """A copy of a decision-log cycle with a `tag` and a one-line `summary`.
+
+    Only trades that reached the broker count as BUY/SELL. A cycle with none
+    is REJECTED when guardrails refused everything, FAILED when something
+    passed validation but was never sent, and HOLD when nothing was proposed.
+    """
     trades = cycle.get("trades", [])
-    valid = [t for t in trades if t["is_valid"]]
-    rejected = len(trades) - len(valid)
-    sides = {t["side"] for t in valid}
+    sent = [t for t in trades if was_sent(t)]
+    unsent = sum(1 for t in trades if t["is_valid"] and not was_sent(t))
+    rejected = sum(1 for t in trades if not t["is_valid"])
+    sides = {t["side"] for t in sent}
     if sides == {"buy"}:
         tag = "BUY"
     elif sides == {"sell"}:
         tag = "SELL"
     elif sides:
         tag = "BUY+SELL"
+    elif unsent:
+        tag = "FAILED"
     elif rejected:
         tag = "REJECTED"
     else:
@@ -79,9 +98,11 @@ def tag_cycle(cycle: dict) -> dict:
 
     parts = [
         f"{t['symbol']} {_usd0(t['notional_usd'])}" if t["side"] == "buy"
-        else f"{t['symbol']} −{_usd0(t['notional_usd'])}"
-        for t in valid
+        else f"{t['symbol']} \u2212{_usd0(t['notional_usd'])}"
+        for t in sent
     ]
+    if unsent:
+        parts.append(f"{unsent} not sent")
     if rejected:
         parts.append(f"{rejected} rejected")
     return {**cycle, "tag": tag, "summary": " · ".join(parts) or "No trades"}

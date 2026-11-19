@@ -124,3 +124,17 @@ def test_beta_uses_the_trailing_lookback_only():
     for (_, prev), (d, cur) in zip(spy[39:], spy[40:]):
         stock.append((d, stock[-1][1] * (1 + 1.5 * (cur / prev - 1))))
     assert math.isclose(hi.holding_betas({"X": stock}, spy)["X"], 1.5, rel_tol=1e-9)
+
+
+def test_unwritable_cache_still_returns_industries(tmp_path):
+    cache_dir_in_the_way = tmp_path / "c.json"
+    cache_dir_in_the_way.mkdir()  # a directory where the cache file should be
+    profile = Profile({"MSFT": {"finnhubIndustry": "Technology"}})
+    assert hi.industries_for(["MSFT"], profile, cache_dir_in_the_way, D) == {"MSFT": "Technology"}
+    assert [p.name for p in tmp_path.iterdir()] == ["c.json"]  # no temp file left behind
+
+
+def test_non_dict_profile_is_unclassified(tmp_path):
+    profile = Profile({"MSFT": ["unexpected"], "JPM": "text"})
+    assert hi.industries_for(["MSFT", "JPM"], profile, tmp_path / "c.json", D) == {
+        "MSFT": "Unclassified", "JPM": "Unclassified"}

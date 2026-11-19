@@ -37,9 +37,13 @@ def _read_cache(path: Path) -> dict[str, Any]:
 def _write_cache(path: Path, data: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".industry-")
-    with os.fdopen(fd, "w") as f:
-        json.dump(data, f, indent=1, sort_keys=True)
-    os.replace(tmp, path)
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(data, f, indent=1, sort_keys=True)
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
 
 
 def _fresh(entry: Any, today: date) -> bool:
@@ -71,7 +75,9 @@ def industries_for(
         industry = None
         if profile is not None:
             try:
-                industry = (profile(symbol) or {}).get("finnhubIndustry")
+                data = profile(symbol)
+                if isinstance(data, dict):
+                    industry = data.get("finnhubIndustry")
             except LookupFailed as e:
                 print(f"warning: industry lookup for {symbol} failed ({e})")
         if industry:
@@ -81,7 +87,11 @@ def industries_for(
         else:
             out[symbol] = UNCLASSIFIED
     if changed:
-        _write_cache(cache_path, cache)
+        try:
+            _write_cache(cache_path, cache)
+        except OSError as e:
+            # Only the caching is lost; this render still has its industries.
+            print(f"warning: could not write {cache_path} ({e})")
     return out
 
 

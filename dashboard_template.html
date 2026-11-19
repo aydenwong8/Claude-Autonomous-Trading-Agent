@@ -709,14 +709,18 @@ function renderHoldings(target, p) {
 
 // ---------- decision log ----------
 function tradeDetail(t) {
-  // The broker's enum is stored as text, e.g. "OrderStatus.ACCEPTED".
-  const order = (t.order_status || "accepted").replace(/^OrderStatus\./, "").toLowerCase();
+  // Broker statuses are stored as the enum's text ("OrderStatus.ACCEPTED");
+  // failures are stored as "submit_failed: ..." and shown as written.
+  const raw = t.order_status;
+  const sent = raw && !/^(submit_failed|duplicate_suppressed)/.test(raw);
+  const order = !raw ? "no order" : /^OrderStatus\./.test(raw) ? raw.replace(/^OrderStatus\./, "").toLowerCase() : raw;
   const status = t.is_valid ? order : "REJECTED: " + (t.rejection_reason || "no reason recorded");
+  const ok = t.is_valid && sent;
   return el("div", { class: "trade" },
     el("div", { class: "trade-line" },
       el("span", { class: "ticker", text: t.symbol }), "  ",
       t.side.toUpperCase() + " " + fmtUsd0(t.notional_usd) + " · ",
-      el("span", { class: t.is_valid ? "" : "down", text: status })),
+      el("span", { class: ok ? "" : "down", text: status })),
     el("div", { class: "trade-why", text: t.reasoning || "No reasoning recorded." }));
 }
 
@@ -725,7 +729,7 @@ function renderLog(target, p) {
   if (!cycles.length) { notAvailable(target, "No decision cycles logged yet."); return; }
   const rows = [];
   for (const c of cycles) {
-    const pillClass = { BUY: "buy", SELL: "sell", "BUY+SELL": "buy", REJECTED: "rejected" }[c.tag] || "";
+    const pillClass = { BUY: "buy", SELL: "sell", "BUY+SELL": "buy", REJECTED: "rejected", FAILED: "rejected" }[c.tag] || "";
     const detail = c.trades.length
       ? el("div", { class: "log-detail", hidden: true }, c.trades.map(tradeDetail))
       : null;

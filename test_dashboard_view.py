@@ -108,3 +108,20 @@ def test_decision_log_carries_trade_reasoning(tmp_path):
 def test_movers_ignore_changes_that_round_to_zero():
     m = movers([h("FLAT", 100, "X", 1.0, -0.004), h("UP", 100, "X", 1.0, 0.004)])
     assert m == {"leaders": [], "laggards": []}
+
+
+def _status(t, status):
+    return {**t, "order_status": status}
+
+
+def test_unsent_orders_are_not_trades():
+    failed = _status(trade("ETN", "buy", 2000), "submit_failed: APIError: insufficient buying power")
+    dup = _status(trade("JNJ", "sell", 500), "duplicate_suppressed: client_order_id exists")
+    never = _status(trade("GD", "buy", 900), None)
+    out = tag_cycle(cyc([failed, dup, never]))
+    assert out["tag"] == "FAILED"
+    assert out["summary"] == "3 not sent"
+    mixed = tag_cycle(cyc([trade("V", "buy", 1000), failed, trade("X", "buy", 1, valid=False)]))
+    assert mixed["tag"] == "BUY"
+    assert mixed["summary"] == "V $1,000 · 1 not sent · 1 rejected"
+    assert tag_cycle(cyc([trade("X", "buy", 1, valid=False)]))["tag"] == "REJECTED"
