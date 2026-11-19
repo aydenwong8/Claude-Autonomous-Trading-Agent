@@ -88,6 +88,101 @@ def beta_and_correlation(
     return cov / vs, corr
 
 
+# --- Dashboard-only metrics. build_performance does not call these, so the
+# prompt is unchanged; they live here so each has exactly one definition.
+
+
+def sortino(returns: list[float]) -> float | None:
+    """Annualised, zero risk-free rate. Downside deviation is taken over all
+    days (gains count as zero), not just the losing ones."""
+    if len(returns) < MIN_RETURNS_FOR_RATIOS:
+        return None
+    downside = math.sqrt(sum(min(r, 0.0) ** 2 for r in returns) / len(returns))
+    if downside == 0:
+        return None
+    return sum(returns) / len(returns) / downside * math.sqrt(TRADING_DAYS_PER_YEAR)
+
+
+def _active(agent: list[float], spy: list[float]) -> list[float]:
+    return [a - s for a, s in zip(agent, spy)]
+
+
+def tracking_error_pct(agent: list[float], spy: list[float]) -> float | None:
+    if len(agent) < MIN_RETURNS_FOR_RATIOS:
+        return None
+    return _stdev(_active(agent, spy)) * math.sqrt(TRADING_DAYS_PER_YEAR) * 100
+
+
+def information_ratio(agent: list[float], spy: list[float]) -> float | None:
+    te = tracking_error_pct(agent, spy)
+    if not te:
+        return None
+    active = _active(agent, spy)
+    return sum(active) / len(active) * TRADING_DAYS_PER_YEAR / (te / 100)
+
+
+def jensens_alpha_pct(agent: list[float], spy: list[float]) -> float | None:
+    """(mean(agent) − β·mean(spy)) annualised, as a percentage. rf = 0."""
+    beta, _ = beta_and_correlation(agent, spy)
+    if beta is None:
+        return None
+    mean_a, mean_s = sum(agent) / len(agent), sum(spy) / len(spy)
+    return (mean_a - beta * mean_s) * TRADING_DAYS_PER_YEAR * 100
+
+
+def historical_var_pct(returns: list[float]) -> float | None:
+    """95% one-day historical VaR as a return percentage (negative = loss)."""
+    if len(returns) < MIN_RETURNS_FOR_BETA:
+        return None
+    return sorted(returns)[int(0.05 * len(returns))] * 100
+
+
+def build_risk_grid(
+    agent_points: list[tuple[str, float]], spy_points: list[tuple[str, float]]
+) -> dict[str, Any]:
+    """The dashboard's risk and return grid. Joined on date like build_performance."""
+    spy_by_date = dict(spy_points)
+    joined = [(d, eq, spy_by_date[d]) for d, eq in agent_points if d in spy_by_date]
+    if len(joined) < 2:
+        return {"unavailable": "fewer than two trading days of history"}
+
+    dates = [d for d, _, _ in joined]
+    agent_eq = [eq for _, eq, _ in joined]
+    ra, rs = _returns(agent_eq), _returns([px for _, _, px in joined])
+    # Each return is dated by the later of its two days.
+    dated = list(zip(dates[1:], ra))
+    best = max(dated, key=lambda x: x[1]) if dated else None
+    worst = min(dated, key=lambda x: x[1]) if dated else None
+
+    max_dd, current_dd = drawdowns_pct(agent_eq)
+    beta, corr = beta_and_correlation(ra, rs)
+    var_pct = historical_var_pct(ra)
+    return {
+        "trading_days": len(dates) - 1,
+        "annualized_return_pct": metrics.compute_annualized_return(list(zip(dates, agent_eq))),
+        "annualized_vol_pct": annualized_vol_pct(ra),
+        "sharpe": sharpe(ra),
+        "sortino": sortino(ra),
+        "max_drawdown_pct": max_dd,
+        "current_drawdown_pct": current_dd,
+        "beta": beta,
+        "correlation": corr,
+        "alpha_annualized_pct": jensens_alpha_pct(ra, rs),
+        "tracking_error_pct": tracking_error_pct(ra, rs),
+        "information_ratio": information_ratio(ra, rs),
+        "var_95_pct": var_pct,
+        "var_95_usd": None if var_pct is None else -var_pct / 100 * agent_eq[-1],
+        "best_day": best and {"date": best[0], "return_pct": best[1] * 100},
+        "worst_day": worst and {"date": worst[0], "return_pct": worst[1] * 100},
+        "up_days_pct": sum(r > 0 for r in ra) / len(ra) * 100 if ra else None,
+        "gates": {
+            "ratios": MIN_RETURNS_FOR_RATIOS,
+            "beta": MIN_RETURNS_FOR_BETA,
+            "annualizing": metrics.MIN_TRADING_DAYS_FOR_ANNUALIZING,
+        },
+    }
+
+
 def _r(x: float | None, places: int = 2) -> float | None:
     return None if x is None else round(x, places)
 

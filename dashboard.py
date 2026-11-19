@@ -20,6 +20,7 @@ from datetime import datetime, timedelta, timezone
 import config
 import markettime
 import metrics
+import performance as perf
 from agent import _data_client, _trading_client
 
 
@@ -238,26 +239,14 @@ MIN_RETURNS_FOR_SHARPE = 5
 def compute_sharpe(
     points: list[tuple[str, float]], risk_free_annual: float = 0.0
 ) -> float | None:
-    """Annualised Sharpe ratio from a daily equity curve.
+    """Annualised Sharpe ratio from a daily equity curve — performance.sharpe's
+    definition, so the dashboard and the agent's scorecard cannot disagree.
 
-    Returns None when there are too few daily returns to be meaningful, or when
-    the curve is perfectly flat (zero volatility — Sharpe undefined).
+    Returns None below the minimum history or on a perfectly flat curve.
     """
-    returns = [
-        curr / prev - 1
-        for (_, prev), (_, curr) in zip(points, points[1:])
-        if prev > 0
-    ]
-    if len(returns) < MIN_RETURNS_FOR_SHARPE:
-        return None
-
-    daily_rf = (1 + risk_free_annual) ** (1 / TRADING_DAYS_PER_YEAR) - 1
-    excess = [r - daily_rf for r in returns]
-    mean = sum(excess) / len(excess)
-    stdev = math.sqrt(sum((r - mean) ** 2 for r in excess) / (len(excess) - 1))
-    if stdev == 0:
-        return None
-    return mean / stdev * math.sqrt(TRADING_DAYS_PER_YEAR)
+    if risk_free_annual:
+        raise NotImplementedError("only a zero risk-free rate is supported")
+    return perf.sharpe(perf._returns([v for _, v in points]))
 
 
 def build_comparison(
