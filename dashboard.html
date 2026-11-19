@@ -1,757 +1,832 @@
 <!doctype html>
-<title>Agent vs. SPY — Performance Dashboard</title>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent vs. SPY</title>
 <style>
-  .viz-root {
-    color-scheme: light;
-    --surface-1:      #fcfcfb;
-    --surface-2:      #f3f2ef;
-    --text-primary:   #0b0b0b;
-    --text-secondary: #52514e;
-    --text-muted:     #86847d;
-    --border:         #e4e2dc;
-    --series-1:       #2a78d6; /* agent */
-    --series-2:       #008300; /* spy buy & hold */
-    --good:           #008300;
-    --bad:            #e34948;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:where(:not([data-theme="light"])) .viz-root {
-      color-scheme: dark;
-      --surface-1:      #1a1a19;
-      --surface-2:      #232322;
-      --text-primary:   #ffffff;
-      --text-secondary: #c3c2b7;
-      --text-muted:     #8b897f;
-      --border:         #38372f;
-      --series-1:       #3987e5;
-      --series-2:       #008300;
-      --good:           #3fbf3f;
-      --bad:            #e66767;
-    }
-  }
-  :root[data-theme="dark"] .viz-root {
+/* Self-contained by rule: no web fonts, no CDN, no external requests at view time. */
+:root {
+  color-scheme: light;
+  --bg: linear-gradient(180deg, #f4f5f7, #e7e9ec);
+  --bg-flat: #eef0f2;
+  --card: linear-gradient(160deg, #fcfcfd, #eff1f3);
+  --card-flat: #f6f7f8;
+  --line: #cfd3d8;
+  --sheen: #ffffff;
+  --ink: #1d2126;
+  --muted: #6b7178;
+  --muted-2: #7a8087;
+  --up: #2f7a4f;
+  --down: #b0413e;
+  --track: #dfe2e6;
+  --zebra: #f0f2f4;
+  --tick: #3c4651;
+  --chrome: linear-gradient(180deg, #5b636c 0%, #2a2f35 46%, #4a525b 54%, #1b1f24 100%);
+  --bar: linear-gradient(90deg, #8d939b, #dfe3e7 45%, #7c838b);
+  --th: linear-gradient(180deg, #e9ecef, #b4bac1 48%, #9ca3ab 52%, #c7ccd2);
+  --th-ink: #15181b;
+  --series-agent: #2a2f35;
+  --series-spy: #3d6fb0;
+  --serif: ui-serif, "New York", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --surface-1:      #1a1a19;
-    --surface-2:      #232322;
-    --text-primary:   #ffffff;
-    --text-secondary: #c3c2b7;
-    --text-muted:     #8b897f;
-    --border:         #38372f;
-    --series-1:       #3987e5;
-    --series-2:       #008300;
-    --good:           #3fbf3f;
-    --bad:            #e66767;
+    --bg: radial-gradient(1200px 420px at 20% 0%, #2b2f35, #16181b 70%);
+    --bg-flat: #16181b;
+    --card: linear-gradient(160deg, #23272c, #1a1d21);
+    --card-flat: #1f2327;
+    --line: #33383f;
+    --sheen: rgba(255, 255, 255, 0.06);
+    --ink: #d9dde2;
+    --muted: #8d959e;
+    --muted-2: #7f8790;
+    --up: #5fcf92;
+    --down: #f07a72;
+    --track: #2c3137;
+    --zebra: #1f2327;
+    --tick: #ffffff;
+    --chrome: linear-gradient(180deg, #ffffff 0%, #b9c0c8 48%, #eef1f4 53%, #9aa1a9 100%);
+    --bar: linear-gradient(90deg, #6c737b, #e9edf1 50%, #7a828a);
+    --series-agent: #e6e9ec;
+    --series-spy: #7fa7dc;
   }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: radial-gradient(1200px 420px at 20% 0%, #2b2f35, #16181b 70%);
+  --bg-flat: #16181b;
+  --card: linear-gradient(160deg, #23272c, #1a1d21);
+  --card-flat: #1f2327;
+  --line: #33383f;
+  --sheen: rgba(255, 255, 255, 0.06);
+  --ink: #d9dde2;
+  --muted: #8d959e;
+  --muted-2: #7f8790;
+  --up: #5fcf92;
+  --down: #f07a72;
+  --track: #2c3137;
+  --zebra: #1f2327;
+  --tick: #ffffff;
+  --chrome: linear-gradient(180deg, #ffffff 0%, #b9c0c8 48%, #eef1f4 53%, #9aa1a9 100%);
+  --bar: linear-gradient(90deg, #6c737b, #e9edf1 50%, #7a828a);
+  --series-agent: #e6e9ec;
+  --series-spy: #7fa7dc;
+}
 
-  * { box-sizing: border-box; }
-  body { margin: 0; }
-  .viz-root {
-    background: var(--surface-1);
-    color: var(--text-primary);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    padding: 24px 20px 64px;
-    max-width: 980px;
-    margin: 0 auto;
-  }
-  h1 { font-size: 1.35rem; margin: 0 0 4px; }
-  .subtitle { color: var(--text-secondary); font-size: 0.9rem; margin: 0 0 28px; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--bg-flat); }
+body {
+  background: var(--bg);
+  background-attachment: fixed;
+  color: var(--ink);
+  font: 14px/1.5 var(--sans);
+  font-variant-numeric: tabular-nums;
+  min-height: 100vh;
+  padding: 32px 16px 48px;
+}
+.page { max-width: 1240px; margin: 0 auto; }
+.mono { font-family: var(--mono); }
+.up { color: var(--up); }
+.down { color: var(--down); }
+.muted { color: var(--muted); }
+.chrome {
+  background: var(--chrome);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.label {
+  font: 500 10.5px/1.4 var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
 
-  .stat-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 12px;
-    margin-bottom: 28px;
-  }
-  .stat-tile {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 14px 16px;
-  }
-  .stat-label { font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 6px; }
-  .stat-value { font-size: 1.5rem; font-weight: 600; }
-  .stat-value.good { color: var(--good); }
-  .stat-value.bad { color: var(--bad); }
+/* Header */
+header { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; align-items: end; margin-bottom: 8px; }
+h1 { font: 700 clamp(30px, 5vw, 44px)/1.05 var(--serif); letter-spacing: -0.01em; }
+.header-meta { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.badge {
+  font: 500 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase;
+  padding: 3px 8px; border: 1px solid var(--line); border-radius: 2px; background: var(--card-flat);
+}
+.theme-switch {
+  font: 500 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase;
+  padding: 6px 12px; cursor: pointer; color: var(--th-ink);
+  background: var(--th); border: 1px solid var(--line); border-radius: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.theme-switch:focus-visible { outline: 2px solid var(--series-spy); outline-offset: 2px; }
+.banner { margin-top: 12px; padding: 10px 14px; border: 1px solid var(--down); color: var(--down); background: var(--card-flat); font: 12px var(--mono); }
+.banner[hidden] { display: none; }
 
-  .card {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 20px;
-    margin-bottom: 24px;
-    overflow-x: auto;
-  }
-  .card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 12px;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .card-title { font-size: 0.95rem; font-weight: 600; }
+/* Sections and card grids */
+section { margin-top: 40px; }
+.section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin-bottom: 14px; }
+h2 { font: 700 clamp(22px, 3vw, 28px)/1.15 var(--serif); }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  margin: -1px 0 0 -1px;
+  box-shadow: inset 0 1px 0 var(--sheen);
+  padding: 22px 24px;
+  min-width: 0;
+}
+.grid { padding: 1px 0 0 1px; }
+.big { font: 700 clamp(26px, 3.2vw, 34px)/1.1 var(--serif); margin: 10px 0 6px; overflow-wrap: anywhere; }
+.sub { font: 11.5px/1.5 var(--mono); color: var(--muted-2); }
+.sub + .sub { margin-top: 2px; }
+.na { font: 12px var(--mono); color: var(--muted); padding: 18px 0; }
 
-  .legend { display: flex; gap: 16px; font-size: 0.82rem; color: var(--text-secondary); }
-  .legend-item { display: flex; align-items: center; gap: 6px; }
-  .legend-swatch { width: 14px; height: 2px; border-radius: 1px; }
+/* Chart */
+.chart-card { padding: 20px 20px 12px; }
+.chart-tools { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 12px var(--mono); }
+.legend-item { display: flex; align-items: center; gap: 8px; }
+.legend-swatch { width: 18px; height: 3px; border-radius: 1px; }
+.link-button { background: none; border: 0; padding: 0; color: var(--muted); font: 11px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.chart-wrap { position: relative; }
+.chart-wrap svg { display: block; width: 100%; height: auto; }
+.gridline { stroke: var(--line); stroke-width: 1; }
+.axis-label { fill: var(--muted); font: 11px var(--mono); }
+.series-line { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.direct-label { font: 600 12px var(--mono); }
+.crosshair { stroke: var(--muted); stroke-dasharray: 3 3; opacity: 0; }
+.tooltip {
+  position: absolute; pointer-events: none; opacity: 0; min-width: 130px;
+  background: var(--card-flat); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+  padding: 8px 10px; font: 12px var(--mono);
+}
+.tooltip-date { color: var(--muted); margin-bottom: 4px; }
+.tooltip-row { display: flex; align-items: center; gap: 8px; }
+.tooltip-key { width: 10px; height: 3px; }
+.tooltip-value { margin-left: auto; }
+.hidden { display: none !important; }
 
-  .toggle-btn {
-    font-size: 0.78rem;
-    color: var(--text-secondary);
-    background: transparent;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 4px 10px;
-    cursor: pointer;
-  }
-  .toggle-btn:hover { color: var(--text-primary); border-color: var(--text-muted); }
+/* Allocation */
+.split { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); padding: 1px 0 0 1px; }
+.split.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bars { display: grid; gap: 10px; margin-top: 14px; }
+.bar-row { display: grid; grid-template-columns: minmax(90px, 200px) minmax(0, 1fr) 64px; gap: 14px; align-items: center; font-size: 13px; }
+.bar-track { height: 8px; background: var(--track); border-radius: 1px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--bar); }
+.bar-pct { font-family: var(--mono); text-align: right; }
 
-  svg { display: block; width: 100%; height: auto; overflow: visible; }
-  .gridline { stroke: var(--border); stroke-width: 1; }
-  .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-  .end-dot { r: 4; stroke: var(--surface-2); stroke-width: 2; }
-  .axis-label { fill: var(--text-muted); font-size: 10px; }
-  .direct-label { font-size: 11px; font-weight: 600; }
-  .crosshair { stroke: var(--text-muted); stroke-width: 1; opacity: 0; pointer-events: none; }
+/* Movers */
+.mover-head { display: flex; justify-content: space-between; margin-bottom: 10px; }
+.mover { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--line); }
+.mover:first-of-type { border-top: 0; }
+.ticker { font: 600 14px var(--mono); color: var(--tick); }
+.company { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  .tooltip {
-    position: absolute;
-    pointer-events: none;
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 10px;
-    font-size: 0.78rem;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.15);
-    opacity: 0;
-    transition: opacity 0.08s;
-    white-space: nowrap;
-    z-index: 10;
-  }
-  .tooltip-date { color: var(--text-secondary); margin-bottom: 4px; }
-  .tooltip-row { display: flex; align-items: center; gap: 6px; }
-  .tooltip-key { width: 10px; height: 2px; border-radius: 1px; flex: none; }
-  .tooltip-value { font-weight: 600; margin-left: auto; padding-left: 12px; }
+/* Tables */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); background: var(--card); box-shadow: inset 0 1px 0 var(--sheen); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th {
+  font: 500 10.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap;
+  text-align: right; padding: 11px 12px; color: var(--th-ink); background: var(--th);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+th.left, td.left { text-align: left; }
+th button { all: unset; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+th button:focus-visible { outline: 2px solid var(--series-spy); outline-offset: 2px; }
+th .arrow { opacity: 0.45; }
+th[aria-sort] .arrow { opacity: 1; }
+td { padding: 10px 12px; text-align: right; font-family: var(--mono); border-top: 1px solid var(--line); white-space: nowrap; }
+td.text { font-family: var(--sans); max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
+tbody tr:nth-child(even) td { background: var(--zebra); }
 
-  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  th { color: var(--text-secondary); font-weight: 500; font-size: 0.75rem; }
-  td.num { font-variant-numeric: tabular-nums; text-align: right; }
-  th.num { text-align: right; }
-  td.num.good { color: var(--good); }
-  td.num.bad { color: var(--bad); }
-  td.ticker { font-weight: 600; }
-  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; }
-  .pill.valid { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
-  .pill.rejected { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
-  .muted { color: var(--text-muted); }
-  .chart-wrap { position: relative; }
-  .hidden { display: none; }
-  .caveat { font-size: 0.76rem; color: var(--text-muted); margin-top: 10px; }
+/* Decision log */
+.log { max-height: 420px; overflow-y: auto; border: 1px solid var(--line); background: var(--card); box-shadow: inset 0 1px 0 var(--sheen); }
+.log-head, .log-row { display: grid; grid-template-columns: 172px 92px minmax(0, 1fr) 110px; gap: 14px; align-items: center; padding: 10px 16px; }
+.log-head { position: sticky; top: 0; z-index: 1; background: var(--th); color: var(--th-ink); font: 500 10.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55); }
+.log-row { width: 100%; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.log-row:nth-of-type(even) { background: var(--zebra); }
+.log-row:disabled { cursor: default; }
+.log-row:not(:disabled):hover { background: var(--track); }
+.log-row:focus-visible { outline: 2px solid var(--series-spy); outline-offset: -2px; }
+.log-row .when, .log-row .eq { font: 12px var(--mono); white-space: nowrap; }
+.log-row .eq { text-align: right; }
+.log-row .summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill { justify-self: start; font: 600 10px var(--mono); letter-spacing: 0.08em; padding: 2px 7px; border-radius: 2px; background: var(--track); color: var(--ink); }
+.pill.buy { color: var(--up); }
+.pill.sell { color: var(--ink); }
+.pill.rejected { color: var(--down); }
+.log-detail { padding: 4px 16px 14px 202px; background: var(--card-flat); border-top: 1px dashed var(--line); }
+.trade { padding: 10px 0; border-top: 1px solid var(--line); }
+.trade:first-child { border-top: 0; }
+.trade-line { font: 12px var(--mono); }
+.trade-why { margin-top: 4px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 
-  .last-run {
-    font-size: 0.82rem;
-    color: var(--text-secondary);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 12px;
-    margin-bottom: 16px;
-  }
-  .last-run.stale {
-    color: var(--bad);
-    border-color: color-mix(in srgb, var(--bad) 45%, transparent);
-    background: color-mix(in srgb, var(--bad) 10%, transparent);
-    font-weight: 600;
-  }
-  footer { color: var(--text-muted); font-size: 0.75rem; margin-top: 8px; }
+/* Behaviour notes */
+.notes { margin-top: 14px; }
+.notes td { white-space: normal; vertical-align: top; }
+.notes td.note { font: 12px/1.5 var(--sans); color: var(--muted); text-align: left; }
+
+footer { margin-top: 40px; font: 11.5px/1.6 var(--mono); color: var(--muted); }
+footer p + p { margin-top: 6px; }
+
+@media (max-width: 900px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .split, .split.even { grid-template-columns: minmax(0, 1fr); }
+  .log-head, .log-row { grid-template-columns: 172px 84px minmax(0, 1fr); }
+  .log-head .eq, .log-row .eq { display: none; }
+  .log-detail { padding-left: 16px; }
+}
+@media (max-width: 560px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .card { padding: 18px; }
+  .bar-row { grid-template-columns: minmax(0, 1fr) 56px; }
+  .bar-row .bar-track { grid-column: 1 / -1; grid-row: 2; }
+  .log-head, .log-row { grid-template-columns: 150px minmax(0, 1fr); }
+  .log-row .when { white-space: normal; }
+  .log-head .tag, .log-row .pill { display: none; }
+}
 </style>
-
-<div class="viz-root">
-  <div class="last-run" id="last-run"></div>
-  <h1>Agent vs. SPY — Performance Dashboard</h1>
-  <p class="subtitle" id="subtitle"></p>
-
-  <div class="stat-row" id="stat-row"></div>
-
-  <div class="card">
-    <div class="card-title" style="margin-bottom: 12px;">Holdings</div>
-    <table id="holdings-table"></table>
-    <p class="caveat">Day change is per-position intraday P&amp;L from the broker. Its total can differ slightly from the account-level Day P&amp;L tile, which is measured against yesterday's closing equity and also reflects cash and any positions opened or closed today.</p>
-  </div>
-
-  <div class="card">
-    <div class="card-header">
-      <div class="card-title">Cumulative return, indexed to 100 at inception</div>
-      <div style="display:flex; align-items:center; gap:14px;">
-        <div class="legend" id="legend"></div>
-        <button class="toggle-btn" id="table-toggle">View as table</button>
-      </div>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1 class="chrome">Agent vs. SPY</h1>
+    <div class="header-meta">
+      <span class="label" id="as-of"></span>
+      <span class="badge" id="mode"></span>
+      <button class="theme-switch" id="theme-switch" type="button"></button>
     </div>
-    <div class="chart-wrap" id="chart-wrap"></div>
-    <table class="hidden" id="data-table"></table>
-    <p class="caveat">Agent equity and SPY closes are paired by trading-day sequence, not raw date string — Alpaca's account-history day markers and market-data bar dates don't always land on identical UTC calendar days.</p>
-  </div>
+  </header>
+  <div class="label" id="last-run"></div>
+  <div class="banner" id="stale-banner" hidden></div>
 
-  <div class="card" id="behavioral-card">
-    <div class="card-title" style="margin-bottom: 12px;">Behavioural metrics</div>
-    <div class="stat-row" id="behavioral-row"></div>
-    <table id="behavioral-table"></table>
-    <p class="caveat">These measure how the agent <em>behaves</em>, not how it performs — turnover, how often its own guardrails reject it, and whether its verdicts are stable. Rates that need more history than exists are shown as &mdash; rather than a number, since a ratio over a handful of decisions is noise. Reaction to volatility and news events is not measured here; it needs per-symbol price and news history joined to decision timestamps.</p>
-  </div>
+  <section aria-labelledby="summary-h">
+    <div class="section-head"><h2 id="summary-h" class="label">Portfolio summary</h2></div>
+    <div class="grid" id="summary"></div>
+  </section>
 
-  <div class="card">
-    <div class="card-title" style="margin-bottom: 12px;">Decision cycle log</div>
-    <table id="decision-table"></table>
-  </div>
+  <section aria-labelledby="risk-h">
+    <div class="section-head">
+      <h2 id="risk-h">Risk &amp; return analytics</h2>
+      <span class="label" id="risk-basis"></span>
+    </div>
+    <div class="grid" id="risk"></div>
+  </section>
+
+  <section aria-labelledby="chart-h">
+    <div class="section-head"><h2 id="chart-h">Agent vs. SPY since inception</h2><span class="label">Indexed to 100</span></div>
+    <div id="chart"></div>
+  </section>
+
+  <section aria-labelledby="alloc-h">
+    <div class="section-head"><h2 id="alloc-h">Industry allocation</h2><span class="label" id="alloc-basis"></span></div>
+    <div id="allocation"></div>
+  </section>
+
+  <section aria-labelledby="movers-h">
+    <div class="section-head"><h2 id="movers-h">Movers</h2><span class="label" id="movers-basis"></span></div>
+    <div id="movers"></div>
+  </section>
+
+  <section aria-labelledby="holdings-h">
+    <div class="section-head"><h2 id="holdings-h">Holdings</h2><span class="label">Click a column to sort</span></div>
+    <div id="holdings"></div>
+  </section>
+
+  <section aria-labelledby="log-h">
+    <div class="section-head"><h2 id="log-h">Decision log</h2><span class="label">Newest first · click a cycle for its reasoning</span></div>
+    <div id="log"></div>
+  </section>
+
+  <section aria-labelledby="behaviour-h">
+    <div class="section-head"><h2 id="behaviour-h">Behaviour</h2><span class="label">How the agent acts, not how it performs</span></div>
+    <div id="behaviour"></div>
+  </section>
 
   <footer id="footer"></footer>
 </div>
 
+<script>const PAGE = {"mode": "paper", "generated_at": "2026-11-18 10:09 PM ET", "as_of": "2026-11-17", "last_run": {"timestamp": "2026-11-18 4:34 PM ET", "stale": false}, "account": {"cash": 7690.65, "equity": 103609.50563, "cash_pct": 7.422726277127589, "min_cash_buffer_pct": 5.0, "day_pnl_usd": -729.6474543176882, "day_pnl_pct": -0.6993036005650266}, "comparison": {"series": [{"date": "2026-07-15", "agent_equity": 100000.0, "agent_index": 100.0, "spy_close": 752.9, "spy_index": 100.0}, {"date": "2026-07-16", "agent_equity": 100305.84, "agent_index": 100.30584, "spy_close": 749.01, "spy_index": 99.48333111967061}, {"date": "2026-07-17", "agent_equity": 99713.6, "agent_index": 99.7136, "spy_close": 741.44, "spy_index": 98.4778855093638}, {"date": "2026-07-20", "agent_equity": 99674.7, "agent_index": 99.67469999999999, "spy_close": 740.31, "spy_index": 98.32779917651746}, {"date": "2026-07-21", "agent_equity": 99753.97, "agent_index": 99.75397000000001, "spy_close": 746.3, "spy_index": 99.12338956036658}, {"date": "2026-07-22", "agent_equity": 99464.62, "agent_index": 99.46462, "spy_close": 745.64, "spy_index": 99.03572851640324}, {"date": "2026-07-23", "agent_equity": 98860.03, "agent_index": 98.86003, "spy_close": 736.23, "spy_index": 97.78589454110772}, {"date": "2026-07-24", "agent_equity": 99505.58, "agent_index": 99.50558000000001, "spy_close": 737.07, "spy_index": 97.89746314251562}, {"date": "2026-07-27", "agent_equity": 100234.99, "agent_index": 100.23499, "spy_close": 737.02, "spy_index": 97.89082215433656}, {"date": "2026-07-28", "agent_equity": 100777.76, "agent_index": 100.77776, "spy_close": 738.96, "spy_index": 98.14849249568337}, {"date": "2026-07-29", "agent_equity": 100769.08, "agent_index": 100.76908, "spy_close": 727.76, "spy_index": 96.66091114357816}, {"date": "2026-07-30", "agent_equity": 102071.79, "agent_index": 102.07179, "spy_close": 739.79, "spy_index": 98.25873289945544}, {"date": "2026-07-31", "agent_equity": 102342.94, "agent_index": 102.34294, "spy_close": 744.94, "spy_index": 98.94275468189667}, {"date": "2026-08-03", "agent_equity": 103586.74, "agent_index": 103.58674, "spy_close": 755.84, "spy_index": 100.39049010492762}, {"date": "2026-08-04", "agent_equity": 104470.98, "agent_index": 104.47098, "spy_close": 769.2, "spy_index": 102.16496214636739}, {"date": "2026-08-05", "agent_equity": 103993.3, "agent_index": 103.9933, "spy_close": 767.88, "spy_index": 101.98964005844068}, {"date": "2026-08-06", "agent_equity": 104355.02, "agent_index": 104.35502000000001, "spy_close": 766.74, "spy_index": 101.83822552795856}, {"date": "2026-08-07", "agent_equity": 104157.45, "agent_index": 104.15745000000001, "spy_close": 771.25, "spy_index": 102.43724266170805}, {"date": "2026-08-10", "agent_equity": 104654.54, "agent_index": 104.65453999999998, "spy_close": 771.11, "spy_index": 102.41864789480675}, {"date": "2026-08-11", "agent_equity": 104108.49, "agent_index": 104.10849, "spy_close": 768.61, "spy_index": 102.08659848585471}, {"date": "2026-08-12", "agent_equity": 103757.69, "agent_index": 103.75769, "spy_close": 770.63, "spy_index": 102.35489440828796}, {"date": "2026-08-13", "agent_equity": 104111.02, "agent_index": 104.11102000000001, "spy_close": 775.91, "spy_index": 103.05618275999468}, {"date": "2026-08-14", "agent_equity": 103970.15, "agent_index": 103.97014999999999, "spy_close": 774.38, "spy_index": 102.85296852171604}, {"date": "2026-08-17", "agent_equity": 103417.59, "agent_index": 103.41758999999999, "spy_close": 770.71, "spy_index": 102.36551998937442}, {"date": "2026-08-18", "agent_equity": 103936.92, "agent_index": 103.93691999999999, "spy_close": 765.46, "spy_index": 101.66821623057511}, {"date": "2026-08-19", "agent_equity": 104054.13, "agent_index": 104.05413000000001, "spy_close": 767.19, "spy_index": 101.89799442156995}, {"date": "2026-08-20", "agent_equity": 103076.66, "agent_index": 103.07666, "spy_close": 760.73, "spy_index": 101.03997874883784}, {"date": "2026-08-21", "agent_equity": 103467.59, "agent_index": 103.46758999999999, "spy_close": 763.74, "spy_index": 101.4397662372161}, {"date": "2026-08-24", "agent_equity": 104056.81, "agent_index": 104.05681, "spy_close": 761.57, "spy_index": 101.15154735024572}, {"date": "2026-08-25", "agent_equity": 104062.46, "agent_index": 104.06246000000002, "spy_close": 763.89, "spy_index": 101.4596892017532}, {"date": "2026-08-26", "agent_equity": 104121.34, "agent_index": 104.12133999999999, "spy_close": 764.04, "spy_index": 101.47961216629034}, {"date": "2026-08-27", "agent_equity": 103933.32, "agent_index": 103.93332000000002, "spy_close": 769.27, "spy_index": 102.17425952981804}, {"date": "2026-08-28", "agent_equity": 104441.78, "agent_index": 104.44178, "spy_close": 767.37, "spy_index": 101.92190197901448}, {"date": "2026-08-31", "agent_equity": 103964.61, "agent_index": 103.96461, "spy_close": 764.97, "spy_index": 101.60313454642052}, {"date": "2026-09-01", "agent_equity": 103773.94, "agent_index": 103.77394, "spy_close": 759.74, "spy_index": 100.90848718289283}, {"date": "2026-09-02", "agent_equity": 104171.43, "agent_index": 104.17143, "spy_close": 763.23, "spy_index": 101.3720281577899}, {"date": "2026-09-03", "agent_equity": 105148.08, "agent_index": 105.14808, "spy_close": 771.2, "spy_index": 102.43060167352903}, {"date": "2026-09-04", "agent_equity": 104404.02, "agent_index": 104.40402, "spy_close": 768.27, "spy_index": 102.0414397662372}, {"date": "2026-09-08", "agent_equity": 103886.85, "agent_index": 103.88685, "spy_close": 764.16, "spy_index": 101.49555053792002}, {"date": "2026-09-09", "agent_equity": 103421.38, "agent_index": 103.42138000000001, "spy_close": 760.54, "spy_index": 101.01474299375748}, {"date": "2026-09-10", "agent_equity": 103712.83, "agent_index": 103.71283, "spy_close": 755.99, "spy_index": 100.41041306946474}, {"date": "2026-09-11", "agent_equity": 104840.11, "agent_index": 104.84011, "spy_close": 762.25, "spy_index": 101.24186478948067}, {"date": "2026-09-14", "agent_equity": 104542.33, "agent_index": 104.54232999999999, "spy_close": 758.87, "spy_index": 100.79293398857749}, {"date": "2026-09-15", "agent_equity": 104569.36, "agent_index": 104.56936000000002, "spy_close": 755.54, "spy_index": 100.35064417585338}, {"date": "2026-09-16", "agent_equity": 104142.88, "agent_index": 104.14288, "spy_close": 752.18, "spy_index": 99.9043697702218}, {"date": "2026-09-17", "agent_equity": 104685.54, "agent_index": 104.68553999999999, "spy_close": 760.75, "spy_index": 101.04263514410945}, {"date": "2026-09-18", "agent_equity": 104934.11, "agent_index": 104.93410999999999, "spy_close": 761.62, "spy_index": 101.15818833842476}, {"date": "2026-09-21", "agent_equity": 105375.49, "agent_index": 105.37549000000001, "spy_close": 773.52, "spy_index": 102.73874352503654}, {"date": "2026-09-22", "agent_equity": 104660.72, "agent_index": 104.66072, "spy_close": 773.44, "spy_index": 102.72811794395007}, {"date": "2026-09-23", "agent_equity": 104124.51, "agent_index": 104.12451, "spy_close": 767.93, "spy_index": 101.99628104661973}, {"date": "2026-09-24", "agent_equity": 104293.65, "agent_index": 104.29365, "spy_close": 767.29, "spy_index": 101.911276397928}, {"date": "2026-09-25", "agent_equity": 104846.2, "agent_index": 104.8462, "spy_close": 771.35, "spy_index": 102.45052463806614}, {"date": "2026-09-28", "agent_equity": 104209.26, "agent_index": 104.20925999999999, "spy_close": 765.49, "spy_index": 101.67220082348254}, {"date": "2026-09-29", "agent_equity": 103472.0, "agent_index": 103.47200000000001, "spy_close": 764.38, "spy_index": 101.52477088590783}, {"date": "2026-09-30", "agent_equity": 103167.72, "agent_index": 103.16772, "spy_close": 762.34, "spy_index": 101.25381856820295}, {"date": "2026-10-01", "agent_equity": 102906.94, "agent_index": 102.90694, "spy_close": 764.1, "spy_index": 101.48758135210521}, {"date": "2026-10-02", "agent_equity": 103116.21, "agent_index": 103.11621, "spy_close": 769.65, "spy_index": 102.22473103997875}, {"date": "2026-10-05", "agent_equity": 103479.83, "agent_index": 103.47983, "spy_close": 774.97, "spy_index": 102.93133218222872}, {"date": "2026-10-06", "agent_equity": 103923.63, "agent_index": 103.92363, "spy_close": 779.1, "spy_index": 103.47987780581751}, {"date": "2026-10-07", "agent_equity": 103888.49, "agent_index": 103.88849, "spy_close": 777.15, "spy_index": 103.2208792668349}, {"date": "2026-10-08", "agent_equity": 104006.88, "agent_index": 104.00688, "spy_close": 773.88, "spy_index": 102.78655863992563}, {"date": "2026-10-09", "agent_equity": 104940.01, "agent_index": 104.94001, "spy_close": 778.51, "spy_index": 103.40151414530483}, {"date": "2026-10-12", "agent_equity": 105595.32, "agent_index": 105.59532, "spy_close": 778.03, "spy_index": 103.33776065878604}, {"date": "2026-10-13", "agent_equity": 105149.19, "agent_index": 105.14919, "spy_close": 778.03, "spy_index": 103.33776065878604}, {"date": "2026-10-14", "agent_equity": 104895.77, "agent_index": 104.89577000000001, "spy_close": 769.65, "spy_index": 102.22473103997875}, {"date": "2026-10-15", "agent_equity": 105179.02, "agent_index": 105.17902000000001, "spy_close": 771.77, "spy_index": 102.50630893877009}, {"date": "2026-10-16", "agent_equity": 105230.31, "agent_index": 105.23031, "spy_close": 763.335, "spy_index": 101.38597423296586}, {"date": "2026-10-19", "agent_equity": 105145.94, "agent_index": 105.14594, "spy_close": 766.6, "spy_index": 101.81963076105724}, {"date": "2026-10-20", "agent_equity": 105380.08, "agent_index": 105.38008, "spy_close": 769.09, "spy_index": 102.1503519723735}, {"date": "2026-10-21", "agent_equity": 105666.57, "agent_index": 105.66657000000002, "spy_close": 773.13, "spy_index": 102.68694381724002}, {"date": "2026-10-22", "agent_equity": 105915.0, "agent_index": 105.915, "spy_close": 764.03, "spy_index": 101.47828396865452}, {"date": "2026-10-23", "agent_equity": 105147.29, "agent_index": 105.14729, "spy_close": 759.83, "spy_index": 100.9204409616151}, {"date": "2026-10-26", "agent_equity": 105521.27, "agent_index": 105.52127, "spy_close": 765.225, "spy_index": 101.63700358613362}, {"date": "2026-10-27", "agent_equity": 105715.48, "agent_index": 105.71548, "spy_close": 769.7, "spy_index": 102.2313720281578}, {"date": "2026-10-28", "agent_equity": 106181.85, "agent_index": 106.18185, "spy_close": 772.28, "spy_index": 102.5740470181963}, {"date": "2026-10-29", "agent_equity": 106186.83, "agent_index": 106.18683, "spy_close": 769.49, "spy_index": 102.20347987780582}, {"date": "2026-10-30", "agent_equity": 105171.44, "agent_index": 105.17144, "spy_close": 755.72, "spy_index": 100.37455173329792}, {"date": "2026-11-02", "agent_equity": 104998.66, "agent_index": 104.99866, "spy_close": 752.04, "spy_index": 99.88577500332049}, {"date": "2026-11-03", "agent_equity": 105112.18, "agent_index": 105.11218, "spy_close": 754.38, "spy_index": 100.1965732500996}, {"date": "2026-11-04", "agent_equity": 107198.26, "agent_index": 107.19825999999999, "spy_close": 766.73, "spy_index": 101.83689733032276}, {"date": "2026-11-05", "agent_equity": 104531.45, "agent_index": 104.53144999999999, "spy_close": 733.43, "spy_index": 97.41399920308142}, {"date": "2026-11-06", "agent_equity": 104864.55, "agent_index": 104.86455000000001, "spy_close": 735.4, "spy_index": 97.67565413733563}, {"date": "2026-11-09", "agent_equity": 106586.39, "agent_index": 106.58639000000001, "spy_close": 752.72, "spy_index": 99.97609244255547}, {"date": "2026-11-10", "agent_equity": 106439.18, "agent_index": 106.43918, "spy_close": 749.93, "spy_index": 99.60552530216495}, {"date": "2026-11-11", "agent_equity": 106994.96, "agent_index": 106.99496000000002, "spy_close": 759.8, "spy_index": 100.91645636870766}, {"date": "2026-11-12", "agent_equity": 106972.27, "agent_index": 106.97227000000001, "spy_close": 757.16, "spy_index": 100.5658121928543}, {"date": "2026-11-13", "agent_equity": 107173.04, "agent_index": 107.17303999999999, "spy_close": 754.27, "spy_index": 100.18196307610572}, {"date": "2026-11-16", "agent_equity": 105722.65, "agent_index": 105.72264999999999, "spy_close": 740.04, "spy_index": 98.29193784035064}, {"date": "2026-11-17", "agent_equity": 104339.15, "agent_index": 104.33915, "spy_close": 732.41, "spy_index": 97.27852304422898}], "agent_return_pct": 4.339150000000003, "spy_return_pct": -2.7214769557710183, "alpha_pp": 7.060626955771021, "max_drawdown_pct": -2.667123514877945, "current_equity": 104339.15, "sharpe": 1.239849877590447, "sharpe_min_days": 5}, "risk": {"trading_days": 88, "annualized_return_pct": 13.214745410267238, "annualized_vol_pct": 10.230761359745834, "sharpe": 1.239849877590447, "sortino": 1.8025679205452412, "max_drawdown_pct": -2.667123514877945, "current_drawdown_pct": -2.667123514877945, "beta": 0.5567694798934664, "correlation": 0.7875106076603892, "alpha_annualized_pct": 16.503297085219643, "tracking_error_pct": 8.994073232433202, "information_ratio": 2.172904431337519, "var_95_pct": -0.9393860676169208, "var_95_usd": 980.1474381699203, "best_day": {"date": "2026-11-04", "return_pct": 1.9846225242402982}, "worst_day": {"date": "2026-11-05", "return_pct": -2.4877362748238596}, "up_days_pct": 56.81818181818182, "gates": {"ratios": 5, "beta": 20, "annualizing": 63}}, "holdings": [{"company": "Johnson & Johnson", "symbol": "JNJ", "price": 272.95, "qty": 43.897766086, "value": 11981.895253, "day_change_usd": 10.974441, "day_change_pct": 0.092, "roi_usd": 381.925271, "roi_pct": 3.292, "industry": "Pharmaceuticals", "beta": -0.042264927549808054, "weight_pct": 12.491699545727784}, {"company": "VISA Inc.", "symbol": "V", "price": 415.0, "qty": 27.912661195, "value": 11583.754396, "day_change_usd": -6.140785, "day_change_pct": -0.053, "roi_usd": 1583.764396, "roi_pct": 15.838, "industry": "Financial Services", "beta": 0.3407963991150609, "weight_pct": 12.076618637615413}, {"company": "BERKSHIRE HATHAWAY Class B", "symbol": "BRK.B", "price": 574.6, "qty": 18.406922421, "value": 10576.617623, "day_change_usd": -0.368139, "day_change_pct": -0.003, "roi_usd": 1176.647624, "roi_pct": 12.518, "industry": "Financial Services", "beta": 0.08080354682034796, "weight_pct": 11.026630325739635}, {"company": "JPMorgan Chase & Co.", "symbol": "JPM", "price": 325.12, "qty": 28.802644085, "value": 9364.315645, "day_change_usd": 29.090671, "day_change_pct": 0.312, "roi_usd": -635.674355, "roi_pct": -6.357, "industry": "Banking", "beta": 0.8089494523931072, "weight_pct": 9.762747463462414}, {"company": "Apple Inc. Common Stock", "symbol": "AAPL", "price": 353.08, "qty": 25.116288188, "value": 8868.059033, "day_change_usd": 15.823261, "day_change_pct": 0.179, "roi_usd": 639.813706, "roi_pct": 7.776, "industry": "Technology", "beta": 0.6226308085391515, "weight_pct": 9.24537618255986}, {"company": "Alphabet Inc. Class A Common Stock", "symbol": "GOOGL", "price": 284.33, "qty": 27.538663973, "value": 7830.068327, "day_change_usd": 52.048074, "day_change_pct": 0.6689999999999999, "roi_usd": -1169.921675, "roi_pct": -12.998999999999999, "industry": "Media", "beta": 1.3136458571058227, "weight_pct": 8.163221168113095}, {"company": "General Dynamics Corporation", "symbol": "GD", "price": 349.04, "qty": 21.662925085, "value": 7561.227372, "day_change_usd": 0.0, "day_change_pct": 0.0, "roi_usd": -238.742634, "roi_pct": -3.061, "industry": "Aerospace & Defense", "beta": 0.308695822176539, "weight_pct": 7.882941599268952}, {"company": "Microsoft Corporation Common Stock", "symbol": "MSFT", "price": 509.57, "qty": 13.0968959, "value": 6673.785244, "day_change_usd": 16.764027, "day_change_pct": 0.252, "roi_usd": 1263.183862, "roi_pct": 23.346, "industry": "Technology", "beta": 1.0243459749950359, "weight_pct": 6.9577406862980515}, {"company": "Eaton Corporation, plc Ordinary Shares", "symbol": "ETN", "price": 342.26, "qty": 18.808622267, "value": 6437.439057, "day_change_usd": 73.729799, "day_change_pct": 1.159, "roi_usd": -1556.439016, "roi_pct": -19.470000000000002, "industry": "Electrical Equipment", "beta": 1.7936362051669392, "weight_pct": 6.711338469082609}, {"company": "State Street SPDR S&P 500 ETF Trust", "symbol": "SPY", "price": 733.21, "qty": 8.421051187, "value": 6174.398941, "day_change_usd": 25.347364, "day_change_pct": 0.41200000000000003, "roi_usd": -170.167912, "roi_pct": -2.682, "industry": "ETF", "beta": 1.0000000000000002, "weight_pct": 6.437106552664988}, {"company": "IQVIA Holdings Inc.", "symbol": "IQV", "price": 257.84, "qty": 15.651304745, "value": 4035.532415, "day_change_usd": 0.0, "day_change_pct": 0.0, "roi_usd": -264.447591, "roi_pct": -6.15, "industry": "Life Sciences Tools & Services", "beta": 0.693323292275023, "weight_pct": 4.207235781217795}, {"company": "ExxonMobil Holdings Corporation", "symbol": "XOM", "price": 160.88, "qty": 17.300452838, "value": 2783.296853, "day_change_usd": 5.190136, "day_change_pct": 0.187, "roi_usd": 122.833216, "roi_pct": 4.617, "industry": "Energy", "beta": -0.5836731374550788, "weight_pct": 2.901720245429496}, {"company": "Accenture PLC", "symbol": "ACN", "price": 227.49, "qty": 9.004639639, "value": 2048.465471, "day_change_usd": 0.0, "day_change_pct": 0.0, "roi_usd": 48.475469, "roi_pct": 2.424, "industry": "Technology", "beta": -0.0095819271356629, "weight_pct": 2.1356233428199}], "allocation": [{"industry": "Financial Services", "value": 22160.372019000002, "pct": 23.10324896335505}, {"industry": "Technology", "value": 17590.309748, "pct": 18.338740211677816}, {"industry": "Pharmaceuticals", "value": 11981.895253, "pct": 12.491699545727784}, {"industry": "Banking", "value": 9364.315645, "pct": 9.762747463462414}, {"industry": "Media", "value": 7830.068327, "pct": 8.163221168113095}, {"industry": "Aerospace & Defense", "value": 7561.227372, "pct": 7.882941599268952}, {"industry": "Electrical Equipment", "value": 6437.439057, "pct": 6.711338469082609}, {"industry": "ETF", "value": 6174.398941, "pct": 6.437106552664988}, {"industry": "Life Sciences Tools & Services", "value": 4035.532415, "pct": 4.207235781217795}, {"industry": "Energy", "value": 2783.296853, "pct": 2.901720245429496}], "weighted_beta": {"beta": 0.5809453117650399, "covered_pct": 100.0, "excluded": []}, "movers": {"leaders": [{"symbol": "ETN", "company": "Eaton Corporation, plc Ordinary Shares", "day_change_pct": 1.159}, {"symbol": "GOOGL", "company": "Alphabet Inc. Class A Common Stock", "day_change_pct": 0.6689999999999999}, {"symbol": "SPY", "company": "State Street SPDR S&P 500 ETF Trust", "day_change_pct": 0.41200000000000003}], "laggards": [{"symbol": "V", "company": "VISA Inc.", "day_change_pct": -0.053}]}, "decisions": [{"id": 84, "timestamp": "2026-11-18 4:30 PM ET", "mode": "paper", "cash": 7690.65, "equity": 103389.82, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 83, "timestamp": "2026-11-17 4:32 PM ET", "mode": "paper", "cash": 7683.87, "equity": 104384.51, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 82, "timestamp": "2026-11-16 4:30 PM ET", "mode": "paper", "cash": 7683.87, "equity": 105736.27, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 81, "timestamp": "2026-11-13 11:23 PM ET", "mode": "paper", "cash": 7649.43, "equity": 107138.6, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 80, "timestamp": "2026-11-12 4:30 PM ET", "mode": "paper", "cash": 7649.43, "equity": 106991.35, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 79, "timestamp": "2026-11-11 4:30 PM ET", "mode": "paper", "cash": 7649.43, "equity": 106975.66, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 78, "timestamp": "2026-11-10 4:45 PM ET", "mode": "paper", "cash": 7649.43, "equity": 106503.84, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 77, "timestamp": "2026-11-09 4:30 PM ET", "mode": "paper", "cash": 7649.43, "equity": 106644.76, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 76, "timestamp": "2026-11-06 4:30 PM ET", "mode": "paper", "cash": 7649.43, "equity": 104875.37, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 75, "timestamp": "2026-11-05 4:39 PM ET", "mode": "paper", "cash": 7649.49, "equity": 104311.46, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 74, "timestamp": "2026-11-04 4:30 PM ET", "mode": "paper", "cash": 5649.5, "equity": 107303.36, "trades": [{"symbol": "AAPL", "side": "sell", "notional_usd": 2000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "Second action in AAPL. The first, on 9 Oct, was a $2,000 trim on an unconfirmed component-order cut and a 38.2x multiple, with a written promise of no further sells before the 2 Nov print unless the invalidation fired. The print is now in, and the new facts are specific. Services grew 9.8%, at the ~10% invalidation line and decelerating from 12.9% for the full year. Underlying gross margin, excluding ~1pt of tariff refunds, slipped ~30bp year on year, the memory-cost compression the case names. TTM P/E is 39.0 against a 5-year high of 39.6, meeting my written sizing-reassessment trigger with revenue growth slowing, not accelerating. This takes AAPL from 10.0% to ~8.2% and trims the AI/mega-cap cluster from ~32% to ~31%. Proceeds become uncommitted cash next cycle and are not pre-committed. Stopping point: next AAPL action is an exit, and only if the January print repeats sub-10% Services or further underlying margin compression."}], "tag": "SELL", "summary": "AAPL \u2212$2,000"}, {"id": 73, "timestamp": "2026-11-02 4:30 PM ET", "mode": "paper", "cash": 5649.5, "equity": 105019.69, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 72, "timestamp": "2026-10-30 4:35 PM ET", "mode": "paper", "cash": 5649.51, "equity": 105217.38, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 71, "timestamp": "2026-10-29 4:30 PM ET", "mode": "paper", "cash": 8149.5, "equity": 106235.0, "trades": [{"symbol": "IQV", "side": "buy", "notional_usd": 2500.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "Reading my record first: one $1,800 starter on 22 Sep, which said the position goes to 4-5% only if a reported quarter confirms the bookings inflection. The 27 Oct Q3 print is that quarter: book-to-bill 1.2x, R&DS bookings +15%, the strongest clinical bookings since 2022, R&DS growth 9.1% cc and guidance raised. I am meeting a written commitment, not reacting to a new price. I should note that the condition was met two cycles ago and I did not act then; this is meeting it late, not a fresh observation. The shares are roughly flat since (-1.3% over 5d), so I am not chasing. I am departing from one part of the original note: it said funding would come from GD or from closing SPY, not new cash. That was written when deployable cash was near zero. Today $2,837 is uncommitted, so funding from cash avoids forcing a GD decision a day before its print and avoids closing the index anchor. $2,500 takes IQV from 1.7% to about 4.1%, the low end of the stated 4-5% range, and leaves cash about $340 above the 5% buffer. Why IQV over today's candidates: it adds a driver the book underweights (pharma R&D outsourcing) at 27% vol. The life-science tools names (A, MTD, RVTY) are pricier on the same theme with no bookings evidence. HALO (debt/equity ~15x, a royalty tied partly to JNJ's own product) and STRL (more AI-capex) would add concentration. Stopping point on the record: no further IQV adds beyond ~5%, and none before the 1 Dec investor day and the next reported quarter."}], "tag": "BUY", "summary": "IQV $2,500"}, {"id": 70, "timestamp": "2026-10-28 4:31 PM ET", "mode": "paper", "cash": 8149.5, "equity": 105684.62, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 69, "timestamp": "2026-10-27 4:30 PM ET", "mode": "paper", "cash": 8149.5, "equity": 105453.51, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 68, "timestamp": "2026-10-26 4:34 PM ET", "mode": "paper", "cash": 8149.5, "equity": 105538.38, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 67, "timestamp": "2026-10-23 4:33 PM ET", "mode": "paper", "cash": 8149.5, "equity": 105256.45, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 66, "timestamp": "2026-10-22 4:42 PM ET", "mode": "paper", "cash": 8149.5, "equity": 105891.0, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 65, "timestamp": "2026-10-21 4:32 PM ET", "mode": "paper", "cash": 8149.5, "equity": 105712.24, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 64, "timestamp": "2026-10-20 5:00 PM ET", "mode": "paper", "cash": 8149.5, "equity": 105385.84, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 63, "timestamp": "2026-10-19 7:52 PM ET", "mode": "paper", "cash": 8149.5, "equity": 105177.95, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 62, "timestamp": "2026-10-16 4:30 PM ET", "mode": "paper", "cash": 8149.5, "equity": 105230.46, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 61, "timestamp": "2026-10-15 4:38 PM ET", "mode": "paper", "cash": 8149.51, "equity": 105170.98, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 60, "timestamp": "2026-10-14 4:30 PM ET", "mode": "paper", "cash": 10149.5, "equity": 104831.91, "trades": [{"symbol": "ACN", "side": "buy", "notional_usd": 2000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "First action in ACN, with no prior record. The trigger is new information published today, not the price table. Accenture's investor update gives FY27-28 mid-single-digit revenue growth accelerating to mid-to-high single digits in FY29, 10-30bp of annual margin expansion, and a $5.5B FY27 buyback. Against roughly a $135B market value, that is about 4% buyback yield plus a 1.5% dividend. The shares trade at 12.6x forward and 16x TTM versus a 5-year median of 27.7x, still 25% below the high. Why it fits this book: the de-rating is the market pricing generative AI as a destroyer of labour-based IT services. My largest theme (~39%: AAPL, MSFT, GOOGL, ETN, plus part of SPY) is long that same AI narrative. ACN is the narrative's mirror image. It does better if AI turns out to be an implementation and integration workload, and it is cheap insurance if the AI-capex trade unwinds. It adds a driver, not more of the same one. Size is a starter at ~1.9% because 20-day realised vol is 72%, a violent rebound off the lows, and I do not want that variance at full weight. Build path on the record: to 4-5% only if the 16 Dec FQ1 print shows bookings at or above revenue and the FY27 guide reaffirmed. Funded from the $4,907.90 of uncommitted cash. That leaves about $2,900 deployable for the post-earnings decisions on GD and IQV."}], "tag": "BUY", "summary": "ACN $2,000"}, {"id": 59, "timestamp": "2026-10-13 8:03 PM ET", "mode": "paper", "cash": 10149.5, "equity": 105135.46, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 58, "timestamp": "2026-10-09 4:49 PM ET", "mode": "paper", "cash": 8149.57, "equity": 104948.07, "trades": [{"symbol": "AAPL", "side": "sell", "notional_usd": 2000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "First action in AAPL since the single $12,000 buy on 15 Jul; I have returned 56 holds since. What has changed is specific: a report today that Apple cut iPhone 18 Pro component orders 15% as AI-driven memory costs push up phone prices. That goes straight at the 'new product cycle reignites hardware upgrades' leg of the written target. Separately, the stock trades at 38.2x TTM, the top of its 5-year range, which prices that cycle as if it were assured. The report is unconfirmed and services is intact, so this is a partial trim to ~9.8% of equity, not an exit. It also reduces the AI/mega-cap cluster from ~42% to ~40%. Proceeds become deployable next cycle and are not pre-committed: today's screen failed, so I have no named destination. Stopping point: no further AAPL sells before the 2 Nov print unless the written invalidation fires."}], "tag": "SELL", "summary": "AAPL \u2212$2,000"}, {"id": 57, "timestamp": "2026-10-08 4:57 PM ET", "mode": "paper", "cash": 8149.57, "equity": 104050.54, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 56, "timestamp": "2026-10-07 7:41 PM ET", "mode": "paper", "cash": 8149.57, "equity": 103945.91, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 55, "timestamp": "2026-10-07 4:52 PM ET", "mode": "paper", "cash": 8149.57, "equity": 103885.14, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 54, "timestamp": "2026-10-06 4:31 PM ET", "mode": "paper", "cash": 8149.57, "equity": 103976.01, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 53, "timestamp": "2026-10-05 4:30 PM ET", "mode": "paper", "cash": 8149.57, "equity": 103482.24, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 52, "timestamp": "2026-10-02 4:30 PM ET", "mode": "paper", "cash": 8149.57, "equity": 103084.16, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 51, "timestamp": "2026-10-01 4:30 PM ET", "mode": "paper", "cash": 8149.57, "equity": 102940.83, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 50, "timestamp": "2026-09-30 4:30 PM ET", "mode": "paper", "cash": 8149.57, "equity": 103401.07, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 49, "timestamp": "2026-09-29 4:36 PM ET", "mode": "paper", "cash": 8149.57, "equity": 103422.7, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 48, "timestamp": "2026-09-28 4:32 PM ET", "mode": "paper", "cash": 8149.57, "equity": 104237.16, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 47, "timestamp": "2026-09-25 7:57 PM ET", "mode": "paper", "cash": 8149.57, "equity": 104893.69, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 46, "timestamp": "2026-09-24 4:30 PM ET", "mode": "paper", "cash": 7449.57, "equity": 104215.21, "trades": [{"symbol": "XOM", "side": "sell", "notional_usd": 2700.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "Second action in XOM, and I have read the first. On 22 Sep I sold $1,800 because crude-levered equities were moving one-directionally lower, and I said in writing that I was taking only a quarter because I could not confirm actual de-escalation and the Iran situation was still live. What has changed since that action is exactly the thing I said was missing: a reported US-Iran phased deal to reopen Hormuz under discussion, and a US defence official confirming Wednesday's Hormuz transits at the highest daily crude volume since early July. That is confirmation of physical normalisation, not a repeat of the price observation I already acted on. My own re-anchored case names sustained de-escalation as a reason to take the gain rather than ride crude back down, so this is the written trigger firing. Half rather than all: the deal is exploratory, the Senate just declined to curb war powers, and I want the residual tail hedge if talks collapse. Proceeds are not spendable today; they show up as deployable cash next cycle and are not pre-earmarked \u2014 with yields at 19-year highs a larger buffer is an acceptable outcome, and IQV's build path only opens on a reported quarter."}, {"symbol": "JNJ", "side": "buy", "notional_usd": 2000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "Second add, and I am held to what I wrote on 15 Sep: no further add without additional pipeline or MedTech operating data. That condition is now met by the MajesTEC-3 Phase 3 readout showing disease control and survival for TECVAYLI plus DARZALEX FASPRO in relapsed/refractory myeloma \u2014 a second independent oncology datapoint on the exact mechanism the case relies on to outrun Stelara erosion, and a different asset from the lung-cancer data that justified the last add, so this is not the same observation acted on twice. Yesterday I named JNJ as the leading destination for the ETN trim proceeds and explicitly deferred the buy because sell proceeds are not spendable in the same cycle; this completes that two-cycle rotation rather than recording another day of intent. It is also the right destination for a dollar coming out of an unwinding oil hedge: JNJ's demand base is indifferent to Hormuz, the AI capex cycle and the rate path, all three of which drive the rest of the book. Sized at $2,000 against $2,238.81 of uncommitted cash so a fill above today's price cannot breach the 5% buffer; post-trade weight ~11.4%. Stopping point on the record: this is the last add to JNJ. Further additions only on a reported quarter showing pharma sales growing through erosion and MedTech growth intact."}], "tag": "BUY+SELL", "summary": "XOM \u2212$2,700 \u00b7 JNJ $2,000"}, {"id": 45, "timestamp": "2026-09-23 4:30 PM ET", "mode": "paper", "cash": 5349.58, "equity": 104161.81, "trades": [{"symbol": "ETN", "side": "sell", "notional_usd": 2100.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "Reading my own record first: four buys in ETN ($4,000 / $1,700 / $2,000 / $2,500 between 3 and 31 Aug) and zero sells, so this is a first action in the name, not a repeat. What has changed since that 31 Aug fourth buy is specific. (1) The reason I gave for that add was that the -9% mark read as multiple compression rather than deterioration; that compression has fully reversed \u2014 the position is now +2% and up 10.26% in five days \u2014 so the observation I acted on has been resolved, not repeated. (2) ETN's 20-day realised volatility is 45.7%, the highest in this book by a wide margin and roughly triple AAPL's 21.9%. At 9.99% of capital that means ETN carries about 22% of the portfolio's gross weight-times-vol risk while holding 10% of the money, in a book where I am judged risk-adjusted. That is a quantified concentration of variance I have never acted on. (3) The way it trades has changed: a -9% then +10% round trip inside a month, moving with AI-narrative headlines, means the market prices it as a high-beta AI proxy rather than as the booked-backlog industrial I wrote the case around \u2014 new information about the position's behaviour, not about the business, and it argues for sizing it as what it is. The operating case is untouched (no book-to-bill, backlog, margin or hyperscaler-deferral evidence against it) and the $515-520 marker is unhit, which is why this is a risk trim to ~8% and not an exit. Stopping point on the record: I will not trim ETN again unless its realised vol stays above ~40% and the weight drifts back above 10%, or the written invalidation actually fires. Proceeds take cash from 5.1% to ~7.2% of equity, restoring roughly $2,240 of deployable capital next cycle after several cycles of recording no ability to act; JNJ is the named leading destination on today's MajesTEC-3 Phase 3 data, which meets the condition I set on 15 Sep, but I am not pre-committing it \u2014 holding the buffer is an acceptable outcome with yields at 19-year highs."}], "tag": "SELL", "summary": "ETN \u2212$2,100"}, {"id": 44, "timestamp": "2026-09-22 4:35 PM ET", "mode": "paper", "cash": 7149.57, "equity": 104711.42, "trades": [{"symbol": "IQV", "side": "buy", "notional_usd": 1800.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "No prior track record in this name \u2014 this is a first action, not a re-decision. The $1,914 of uncommitted cash is exactly the optionality I created with yesterday's XOM trim, and I said then that I had recorded 'no ability to act' for several cycles running; sitting on it again would make that trim pointless. Why IQVIA rather than anything else on the list: the screen threw up two contract-research names (IQV and CRL) in the best return-per-unit-of-volatility bucket, which reads as a sub-industry turning rather than one stock squeezing, and IQVIA is the one whose business I can write a case for without leaning on the price table \u2014 +41% over 60 days at only 22% annualised vol, the lowest-vol high-return profile on offer. It brings a driver this book genuinely does not own: aggregate pharmaceutical R&D outsourcing budgets, which is not the AI-capex cycle (43.6% of the book), not the rate path or the consumer (19%), not the war premium (12.3%), and not JNJ's own molecules. I am buying a starter 1.7% rather than a real weight precisely because I have price statistics and business knowledge but not the current bookings data, and I will not pretend otherwise. Build path on the record: this goes to 4-5% only if a reported quarter confirms the backlog inflection, and the funding for that comes from GD or from closing the SPY sleeve outright \u2014 both already named in their own reviews \u2014 not from new cash. Sized at $1,800 rather than the full $1,914 so a fill above today's price cannot breach the 5% buffer."}], "tag": "BUY", "summary": "IQV $1,800"}, {"id": 43, "timestamp": "2026-09-22 2:08 PM ET", "mode": "paper", "cash": 5349.58, "equity": 104706.26, "trades": [{"symbol": "XOM", "side": "sell", "notional_usd": 1800.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.PENDING_NEW", "reasoning": "First action I have ever taken in XOM \u2014 one buy in July, no sells \u2014 so this is not re-deciding a spent observation. What has changed since that 27 Jul buy, and since the 17 Sep re-anchor: the war premium that the hedge leg was built to capture has begun unwinding in a broad, one-directional move across crude-levered equities (XOM -6.2% in 5d, COP -11.0%, APA -10.2%) while refiners held and yields and the Nasdaq moved the opposite way. My own re-anchored case names that development as a reason to take the gain rather than ride crude back down. I am taking a quarter of it, not all, because I cannot confirm actual de-escalation from what I was given and the Iran situation is still live \u2014 so the hedge stays on at ~5.2% of equity. Secondary but real: cash is 5.1% of equity, $114 deployable, and I have recorded 'no ability to act' for several cycles running; this restores roughly $1,900 of optionality next cycle without touching SPY a fourth time, which I committed not to do. I acknowledge the trade-off \u2014 moving a dollar from XOM to cash raises the AI/mega-cap cluster's relative share of the book, but it does so by adding anti-beta cash rather than adding to the cluster."}], "tag": "SELL", "summary": "XOM \u2212$1,800"}, {"id": 42, "timestamp": "2026-09-21 4:30 PM ET", "mode": "paper", "cash": 5349.58, "equity": 105411.85, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 41, "timestamp": "2026-09-18 4:30 PM ET", "mode": "paper", "cash": 5349.58, "equity": 104921.91, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 40, "timestamp": "2026-09-17 4:33 PM ET", "mode": "paper", "cash": 5349.58, "equity": 104637.67, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 39, "timestamp": "2026-09-17 12:48 AM ET", "mode": "paper", "cash": 5349.58, "equity": 104561.28, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 38, "timestamp": "2026-09-15 4:32 PM ET", "mode": "paper", "cash": 6949.57, "equity": 104579.49, "trades": [{"symbol": "JNJ", "side": "buy", "notional_usd": 1600.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "Reading my own record first: I have acted in JNJ once, on 27 Jul, and the reasoning then was simply 'portfolio has zero healthcare, defensive low-beta'. What has changed since that action is specific rather than atmospheric \u2014 the oncology leg I underwrote to offset Stelara erosion has produced actual data (lung cancer drug showing both longer survival and reduced side effects), which is operating evidence on the exact mechanism the case depends on, not a repeat of the July diversification argument. The macro has also moved against the rest of the book in a way that raises what this earnings stream is worth to me: the 10-year has topped 5% with a hike expected this week and oil is above $105, while AAPL, MSFT, GOOGL, ETN and SPY are ~42% of equity on one AI/duration driver. This is the only place I can put the $1,721 of uncommitted cash that adds neither AI beta, nor rate beta, nor commodity beta. I am not funding it with a sell, so no rotation is implied. Stopping point on the record: this takes JNJ to ~9.3% and I will not add again without further pipeline or MedTech operating data. Sized at $1,600 rather than the full $1,721 so a fill above today's price cannot breach the 5% buffer."}], "tag": "BUY", "summary": "JNJ $1,600"}, {"id": 37, "timestamp": "2026-09-14 6:53 PM ET", "mode": "paper", "cash": 5349.58, "equity": 104473.05, "trades": [{"symbol": "SPY", "side": "sell", "notional_usd": 1600.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "Third and final reduction of the index sleeve, taken under the beta-reduction clause written into its own invalidation, with a destination of cash rather than a name. Reading my own record first: I cut SPY on 3 Sep to fund GD and on 9 Sep to fund BRK.B, and both rotations completed, which is why deployable cash is now $125.93 \u2014 literally no ability to act. Three things have changed since the 9 Sep action rather than being the same fact met again: the 10-year has touched 5%, a Fed hike is now expected this week rather than being a ~70% probability off a PPI print, and OpenAI and Anthropic have publicly appealed for an AI development slowdown, sinking chips and the Nasdaq \u2014 the first crack in the AI narrative that has come from the demand side of it rather than from a sell-side drawdown scenario. That matters because AAPL, MSFT, GOOGL, ETN and SPY are 43.7% of this book on one driver. SPY is the honest place to take it from: roughly a third of it duplicates the three mega-caps I hold directly, so it stacks the exposure I am trying to reduce, and its written case names it the funding source of last resort. Post-trade SPY is ~6.1%, the floor of its 6-9% band, and cash rises to ~6.6% of equity giving ~$1,700 deployable next cycle. Stopping point on the record: this is the last trim of this sleeve. Below ~6% I either keep it whole or close it outright on a named case."}], "tag": "SELL", "summary": "SPY \u2212$1,600"}, {"id": 36, "timestamp": "2026-09-11 4:30 PM ET", "mode": "paper", "cash": 5349.59, "equity": 104815.52, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 35, "timestamp": "2026-09-11 4:28 PM ET", "mode": "paper", "cash": 5349.59, "equity": 104820.05, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 34, "timestamp": "2026-09-10 4:40 PM ET", "mode": "paper", "cash": 7749.66, "equity": 103693.48, "trades": [{"symbol": "BRK.B", "side": "buy", "notional_usd": 2400.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "This completes the two-cycle rotation I started yesterday: I sold $2,500 of SPY on 9 Sep and said in writing that the proceeds were earmarked for BRK.B and would show up as deployable cash this cycle. They have \u2014 uncommitted cash is $2,564.99 \u2014 so the honest thing is to finish the trade rather than record another day of intending to. I am departing from my own stated stopping point and will say so plainly: on 29 Jul I wrote that I was moving BRK.B 'from 4.9% toward ~7%'. Three things have changed since that action. (1) The SPY sleeve has been deliberately cut from 14.6% to 7.7% in two steps, so the ballast has to be rebuilt somewhere and Berkshire is the designated destination. (2) The macro has hardened in the exact direction the case underwrites: Brent above $100, long yields at 19-year highs, and PPI pushing Fed rate-hike odds to ~70% \u2014 a large short-duration Treasury book and non-AI operating earnings are worth more in that world, not less. (3) Fitch is now publicly modelling a 35% equity drawdown on an AI bust, and even after six MSFT trims and two SPY trims the AI/mega-cap cluster here (AAPL, MSFT, GOOGL, SPY, ETN) is ~44% of equity, so ballast needs to rise in absolute dollars rather than just in relative terms. New stopping point, on the record: ~9-10% of equity. I will not add again without a new operating development at Berkshire itself. Sized at $2,400 rather than the full $2,565 so a fill above today's price cannot breach the 5% buffer."}], "tag": "BUY", "summary": "BRK.B $2,400"}, {"id": 33, "timestamp": "2026-09-09 8:58 PM ET", "mode": "paper", "cash": 5249.68, "equity": 103577.86, "trades": [{"symbol": "SPY", "side": "sell", "notional_usd": 2500.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "Second step of the deliberate shrinking that SPY's own case prescribes, and the first step of a two-cycle rotation into BRK.B. What has changed since the 3 Sep trim (which funded GD): that capital has been fully spent, uncommitted cash is now $70.79 so I have literally no ability to act, and the macro backdrop I am shown has hardened in the direction that favours Berkshire's earnings mix \u2014 Brent above $100, long yields at multi-decade highs, and a yen carry trade under question. SPY is the honest place to take the money from because roughly a third of it duplicates AAPL, MSFT and GOOGL, which with ETN already make the AI/mega-cap complex about 46% of this book. Post-trade SPY is ~7.8% of equity, inside the re-anchored 6-9% band. Proceeds are earmarked for BRK.B next cycle and I am not proposing that buy today, because sell proceeds are not spendable in the same cycle."}], "tag": "SELL", "summary": "SPY \u2212$2,500"}, {"id": 32, "timestamp": "2026-09-08 8:11 PM ET", "mode": "paper", "cash": 7549.68, "equity": 103967.15, "trades": [{"symbol": "GD", "side": "buy", "notional_usd": 2300.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "Sizing up the book's most differentiated driver using free cash only, not rotating out of anything. GD is the smallest single-name at 5.2% and the only position whose demand comes from appropriated multi-year budgets rather than AI capex, the consumer or the rate path \u2014 the three factors that already drive most of this portfolio. The Iran conflict is lifting defence spending and munitions demand, UBS lifted its target to $408, and the shares are slightly below my entry rather than spiking, so this is conviction sizing rather than chasing. Post-trade GD is ~7.4% of equity, well inside the cap, and cash stays above the 5% buffer."}], "tag": "BUY", "summary": "GD $2,300"}, {"id": 31, "timestamp": "2026-09-04 4:45 PM ET", "mode": "paper", "cash": 10149.79, "equity": 104405.25, "trades": [{"symbol": "GD", "side": "buy", "notional_usd": 2600.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "GD was opened yesterday at a starter 2.8% weight and the case is unchanged one day in. It is the only holding whose demand comes from appropriated multi-year defence budgets rather than the AI-capex, rate or consumer cycles that drive everything else here, so adding to it improves the book's driver diversification rather than doubling an existing bet. Funded entirely from uncommitted cash ($4,929.53), leaving roughly $2,330 still deployable above the buffer; post-trade weight ~5.3%, well inside the cap. No sell is needed to fund it, which is why I am not touching SPY."}], "tag": "BUY", "summary": "GD $2,600"}, {"id": 30, "timestamp": "2026-09-03 4:30 PM ET", "mode": "paper", "cash": 8349.79, "equity": 105127.84, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 29, "timestamp": "2026-09-03 4:01 PM ET", "mode": "paper", "cash": 8349.79, "equity": 105150.1, "trades": [{"symbol": "SPY", "side": "sell", "notional_usd": 4700.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "Trimming the index sleeve from 14.6% to ~10.2%. This is redundant beta: roughly a third of SPY is mega-cap tech I already own directly, so the position was stacking exposure to the same driver rather than diversifying it, and its stored case had no operating content to hold it accountable to. Proceeds are earmarked for a driver absent from this book \u2014 they will show up in deployable cash next cycle."}, {"symbol": "GD", "side": "buy", "notional_usd": 2900.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "First tranche of the rotation out of index beta into a driver this portfolio does not have: multi-year government defence budgets. Funded entirely from today's deployable cash ($3,092), not from the SPY sale, which has not settled. I will size the position up toward ~6-7% next cycle with the SPY proceeds if nothing in the case changes."}], "tag": "BUY+SELL", "summary": "SPY \u2212$4,700 \u00b7 GD $2,900"}, {"id": 28, "timestamp": "2026-09-02 4:30 PM ET", "mode": "paper", "cash": 8349.85, "equity": 104182.7, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 27, "timestamp": "2026-09-01 4:36 PM ET", "mode": "paper", "cash": 6699.87, "equity": 103792.69, "trades": [{"symbol": "MSFT", "side": "sell", "notional_usd": 1650.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "The written target of '$420+' has been exceeded by roughly 19% at $501.19, for a 22% unrealized gain. The core case (Azure/Copilot monetization) is still intact, so this is a partial harvest rather than an exit: take the portion of the position that the stated target already paid off on, and hold the rest. It also raises the cash buffer from 6.5% to about 8% at a moment when US strikes on Iran, Iranian retaliation, Hormuz threats and multi-decade-high long yields are all live, and when the AI-levered part of this book (MSFT, GOOGL, AAPL, ETN, SPY) carries most of the portfolio's beta. I would rather hold the optionality of cash than be fully invested into an unresolved conflict."}], "tag": "SELL", "summary": "MSFT \u2212$1,650"}, {"id": 26, "timestamp": "2026-08-31 4:30 PM ET", "mode": "paper", "cash": 9199.93, "equity": 104001.75, "trades": [{"symbol": "ETN", "side": "buy", "notional_usd": 2500.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "The only position where the news flow this cycle materially strengthens the stored case while the price has moved against me. A federal power-system emergency/grid-security order pulls forward exactly the utility grid-replacement spend I underwrote, and Morgan Stanley reiterated Overweight with a raised $520 target. I have been shown no evidence of the things that would break the case (book-to-bill, backlog, margins, hyperscaler electrical deferrals), so the -9% mark reads as multiple compression rather than deterioration. Sizing is deliberately modest \u2014 this raises ETN from 6.8% to ~9.2% of equity, well inside the 15% cap, and leaves ~6.4% cash, above the 5% buffer."}], "tag": "BUY", "summary": "ETN $2,500"}, {"id": 25, "timestamp": "2026-08-29 5:46 PM ET", "mode": "paper", "cash": 7199.94, "equity": 104441.78, "trades": [{"symbol": "MSFT", "side": "sell", "notional_usd": 2000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "The written target for this position was 'shares toward $420+'; MSFT closed at $513.67, some 22% beyond it, with the position up 25.9%. The underlying operating thesis (Azure >$100B annualized, Copilot seat compounding) has not broken, so I am not exiting \u2014 but the stated case has demonstrably played out and I take a partial gain rather than pretend the target was something else. This also lifts cash from 6.9% to roughly 8.8% of equity, restoring some ability to act on a dislocation; right now I have under $2,000 of headroom above the 5% buffer, which is effectively no optionality. Remaining MSFT stays a ~8% core holding."}], "tag": "SELL", "summary": "MSFT \u2212$2,000"}, {"id": 24, "timestamp": "2026-08-26 4:30 PM ET", "mode": "paper", "cash": 7199.94, "equity": 104192.31, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 23, "timestamp": "2026-08-25 5:01 PM ET", "mode": "paper", "cash": 7199.94, "equity": 103993.04, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 22, "timestamp": "2026-08-24 4:30 PM ET", "mode": "paper", "cash": 7199.94, "equity": 104035.96, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 21, "timestamp": "2026-08-21 4:30 PM ET", "mode": "paper", "cash": 7199.94, "equity": 103479.39, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 20, "timestamp": "2026-08-20 4:30 PM ET", "mode": "paper", "cash": 7199.95, "equity": 103153.87, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 19, "timestamp": "2026-08-19 4:41 PM ET", "mode": "paper", "cash": 9199.94, "equity": 104036.24, "trades": [{"symbol": "ETN", "side": "buy", "notional_usd": 2000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "Adding to the smallest high-conviction position while the thesis is being confirmed rather than damaged. Today's news \u2014 the Trane Technologies partnership on integrated thermal/electrical architectures for AI factories, and Evercore raising its target to $515 \u2014 speaks directly to the data-center electrification demand pool that is the core of the case, yet the shares are 5% below my entry. This is adding on price weakness with an intact and freshly reinforced case, not averaging down on a broken one. Takes ETN to roughly 7% of equity, still well inside the 15% cap, and leaves cash near 7% of equity, above the 5% buffer."}], "tag": "BUY", "summary": "ETN $2,000"}, {"id": 18, "timestamp": "2026-08-17 4:34 PM ET", "mode": "paper", "cash": 9199.94, "equity": 103335.31, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 17, "timestamp": "2026-08-14 4:30 PM ET", "mode": "paper", "cash": 9199.94, "equity": 103972.68, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 16, "timestamp": "2026-08-13 4:30 PM ET", "mode": "paper", "cash": 9199.94, "equity": 104047.52, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 15, "timestamp": "2026-08-12 4:30 PM ET", "mode": "paper", "cash": 9199.94, "equity": 103642.73, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 14, "timestamp": "2026-08-11 4:30 PM ET", "mode": "paper", "cash": 9199.94, "equity": 104129.98, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 13, "timestamp": "2026-08-10 4:30 PM ET", "mode": "paper", "cash": 9199.94, "equity": 104576.1, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 12, "timestamp": "2026-08-07 4:30 PM ET", "mode": "paper", "cash": 9199.94, "equity": 104098.58, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 11, "timestamp": "2026-08-05 4:30 PM ET", "mode": "paper", "cash": 9200.0, "equity": 104055.67, "trades": [{"symbol": "MSFT", "side": "sell", "notional_usd": 1700.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "Stored target of $420+ was surpassed by ~16%; taking a partial gain to honor the written case while retaining ~9.5% exposure to an intact Azure/Copilot thesis. Proceeds recycled into an undersized higher-torque electrification position."}, {"symbol": "ETN", "side": "buy", "notional_usd": 1700.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "ETN was deliberately opened two days ago at only 3.8% of equity, below the size its conviction warrants. Funding the add from the MSFT target-hit trim keeps cash buffer unchanged at ~8.8% and shifts a dollar of AI exposure from a fully-valued software name to the physical power bottleneck feeding the same demand."}], "tag": "BUY+SELL", "summary": "MSFT \u2212$1,700 \u00b7 ETN $1,700"}, {"id": 10, "timestamp": "2026-08-04 4:30 PM ET", "mode": "paper", "cash": 9200.02, "equity": 104554.85, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 9, "timestamp": "2026-08-03 4:41 PM ET", "mode": "paper", "cash": 11200.04, "equity": 103428.07, "trades": [{"symbol": "MSFT", "side": "sell", "notional_usd": 2000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "The stored price condition ($420+) has been exceeded at $487.58 and MSFT is my largest equity position at 13.1% of book. Taking a partial gain on the achieved marker while keeping ~11% exposure to an intact Azure/Copilot compounding case."}, {"symbol": "ETN", "side": "buy", "notional_usd": 4000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "The book has zero industrials exposure and gets its AI participation only through software/hyperscaler equity multiples. Eaton monetizes the same capex cycle through hard electrical infrastructure \u2014 data center power distribution, grid upgrades, reshoring \u2014 with multi-year backlog visibility, so its earnings stream is driven by orders already booked rather than by AI sentiment. Funded from cash plus the MSFT trim; cash stays near 9% of equity, well above the 5% buffer."}], "tag": "BUY+SELL", "summary": "MSFT \u2212$2,000 \u00b7 ETN $4,000"}, {"id": 8, "timestamp": "2026-07-31 4:30 PM ET", "mode": "paper", "cash": 8700.07, "equity": 102269.72, "trades": [{"symbol": "MSFT", "side": "sell", "notional_usd": 2500.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "MSFT has run past the $420 target written into its thesis and sits pinned at the 15% position cap, making it the largest concentrated bet in a portfolio already long AAPL, GOOGL and broad index beta on the same AI-capex theme. Taking roughly a sixth of the position banks part of the achieved target, reduces single-name concentration to ~12.5%, and lifts cash to ~11% as dry powder \u2014 while leaving the intact fundamental case (Azure and Copilot monetization) as the book's core AI holding."}], "tag": "SELL", "summary": "MSFT \u2212$2,500"}, {"id": 7, "timestamp": "2026-07-30 4:30 PM ET", "mode": "paper", "cash": 8000.08, "equity": 102229.2, "trades": [{"symbol": "MSFT", "side": "sell", "notional_usd": 700.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "MSFT has appreciated to 15.23% of equity, above the 15% per-name limit. Selling ~$700 brings it to roughly 14.6% post-trade. This is position-size discipline, not a change of view: the Azure/Copilot monetization case is unchanged and I am keeping ~$14.9k of exposure."}], "tag": "SELL", "summary": "MSFT \u2212$700"}, {"id": 6, "timestamp": "2026-07-29 4:30 PM ET", "mode": "paper", "cash": 12000.07, "equity": 100492.07, "trades": [{"symbol": "MSFT", "side": "buy", "notional_usd": 2000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "Q4 print was a clean confirmation of the stored thesis rather than new speculation: 14th consecutive double beat, Microsoft Cloud +27%, Azure crossing $100B annualized, and 30M+ paid Copilot seats. The specific worry embedded in my invalidation clause \u2014 AI capex not converting to revenue \u2014 was answered in the affirmative. Shares at $400 versus my $420+ target, and the broader AI-complex de-rating today lets me add on confirmed fundamentals at a lower price. Sizing kept small to stay clear of the 15% position cap."}, {"symbol": "BRK.B", "side": "buy", "notional_usd": 2000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "This book is heavily levered to the AI/mega-cap complex (AAPL, MSFT, GOOGL, SPY together are roughly half of equity) and that complex is being repriced on a hawkish Fed impulse. Berkshire is the one holding whose earnings power is essentially independent of the AI capex cycle and whose Treasury-heavy balance sheet actually benefits from higher-for-longer rates. Moving it from 4.9% toward ~7% improves portfolio balance without changing the thesis, and I still leave roughly 8% cash as dry powder."}], "tag": "BUY", "summary": "MSFT $2,000 \u00b7 BRK.B $2,000"}, {"id": 5, "timestamp": "2026-07-28 5:53 PM ET", "mode": "paper", "cash": 17000.06, "equity": 100887.83, "trades": [{"symbol": "BRK.B", "side": "buy", "notional_usd": 5000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "Cash is 16.8% of equity, well above the 5% buffer requirement, and the book is concentrated in mega-cap tech (AAPL+MSFT+GOOGL ~33%) plus SPY beta. Berkshire adds a genuinely differentiated return stream: a huge short-duration Treasury pile earning real yield, wholly-owned insurance/rail/energy/industrial cash flows, and a management team that gets paid to deploy capital when high-beta names crack \u2014 which is precisely the environment the tape is signalling (momentum baskets having their worst month ever, AI-memory selloff). Sizing at ~5% keeps room to add."}], "tag": "BUY", "summary": "BRK.B $5,000"}, {"id": 4, "timestamp": "2026-07-27 1:45 AM ET", "mode": "paper", "cash": 41000.04, "equity": 99827.98, "trades": [{"symbol": "GOOGL", "side": "buy", "notional_usd": 9000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "41% of equity sits in cash, an unnecessary drag. Alphabet is the best risk-adjusted way to add AI exposure that is not another Azure/Copilot bet: it owns the model (Gemini), the distribution (Search, Android, YouTube), the cloud, and its own silicon (TPU), so it is less exposed to the circular vendor-financing dynamics now surrounding the OpenAI/NVDA complex."}, {"symbol": "JNJ", "side": "buy", "notional_usd": 8000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "Portfolio has zero healthcare and is concentrated in tech plus financials. JNJ adds a defensive, low-beta earnings stream funded from excess cash without pushing any position past sizing limits."}, {"symbol": "XOM", "side": "buy", "notional_usd": 7000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "No energy exposure and no real hedge against the escalating Iran/Hormuz headlines that are currently a live market risk. Exxon is the highest-quality, lowest-cost-of-supply major and gives geopolitical/inflation convexity that the rest of the book lacks."}], "tag": "BUY", "summary": "GOOGL $9,000 \u00b7 JNJ $8,000 \u00b7 XOM $7,000"}, {"id": 3, "timestamp": "2026-07-27 1:41 AM ET", "mode": "paper", "cash": 41000.04, "equity": 99819.19, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 2, "timestamp": "2026-07-27 1:39 AM ET", "mode": "paper", "cash": 41000.04, "equity": 99805.2, "trades": [], "tag": "HOLD", "summary": "No trades"}, {"id": 1, "timestamp": "2026-07-15 11:10 PM ET", "mode": "paper", "cash": 100000.0, "equity": 100000.0, "trades": [{"symbol": "SPY", "side": "buy", "notional_usd": 15000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "Core broad-market ETF allocation to anchor the portfolio with diversified, low-idiosyncratic-risk exposure at the max single-position size."}, {"symbol": "MSFT", "side": "buy", "notional_usd": 12000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "High-quality mega-cap with strong AI/cloud tailwinds and diversified revenue; initiating a meaningful but capped position."}, {"symbol": "AAPL", "side": "buy", "notional_usd": 12000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "Blue-chip tech leader with resilient fundamentals; starting position sized below cap to allow room for future adds."}, {"symbol": "JPM", "side": "buy", "notional_usd": 10000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "Financials leader posting record earnings; adds sector diversification away from pure tech exposure."}, {"symbol": "V", "side": "buy", "notional_usd": 10000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED", "reasoning": "Payments network with strong secular growth and recent analyst price target upgrades; complements financial exposure with lower credit risk than banks."}], "tag": "BUY", "summary": "SPY $15,000 \u00b7 MSFT $12,000 \u00b7 AAPL $12,000 \u00b7 JPM $10,000 \u00b7 V $10,000"}], "behavioral": {"annualized_return_pct": 13.214745410267238, "annualized_min_days": 63, "turnover": {"buy_usd": 122300.0, "sell_usd": 29950.0, "gross_traded_usd": 152250.0, "executed_trades": 38, "avg_portfolio_usd": 104009.34820224719, "period_days": 125, "first_date": "2026-07-15", "last_date": "2026-11-17", "turnover_pct": 28.79548859566155, "two_way_turnover_pct": 73.19053653905627, "annualized_turnover_pct": 84.14041767652306, "annualized_min_days": 90, "definition": "min(purchases, sales) / average net assets"}, "rejection": {"total_proposed": 38, "accepted": 38, "rejected": 0, "rejected_pct": 0.0, "by_reason": []}, "consistency": {"reviews_total": 928, "symbols_reviewed": 13, "verdict_counts": {"hold": 914, "trim": 14}, "verdict_comparisons": 915, "verdict_flips": 24, "verdict_flip_pct": 2.622950819672131, "action_verdicts": 14, "unmatched_action_verdicts": 0, "unmatched_action_pct": 0.0, "closed_theses": 0, "mean_holding_days": null, "median_holding_days": null, "exit_triggers": []}}};</script>
 <script>
-const DATA = {"comparison": {"series": [{"date": "2026-07-15", "agent_equity": 100000.0, "agent_index": 100.0, "spy_close": 754.77, "spy_index": 100.0}, {"date": "2026-07-16", "agent_equity": 100305.84, "agent_index": 100.30584, "spy_close": 750.87, "spy_index": 99.48328629913749}, {"date": "2026-07-17", "agent_equity": 99713.6, "agent_index": 99.7136, "spy_close": 743.28, "spy_index": 98.4776819428435}, {"date": "2026-07-20", "agent_equity": 99674.7, "agent_index": 99.67469999999999, "spy_close": 742.15, "spy_index": 98.32796746028592}, {"date": "2026-07-21", "agent_equity": 99753.97, "agent_index": 99.75397000000001, "spy_close": 748.155, "spy_index": 99.12357406892166}, {"date": "2026-07-22", "agent_equity": 99464.62, "agent_index": 99.46462, "spy_close": 747.49, "spy_index": 99.03546775838997}, {"date": "2026-07-23", "agent_equity": 98860.03, "agent_index": 98.86003, "spy_close": 738.06, "spy_index": 97.78608052784291}, {"date": "2026-07-24", "agent_equity": 99505.58, "agent_index": 99.50558000000001, "spy_close": 738.9, "spy_index": 97.89737270956715}, {"date": "2026-07-27", "agent_equity": 100234.99, "agent_index": 100.23499, "spy_close": 738.85, "spy_index": 97.89074817494071}, {"date": "2026-07-28", "agent_equity": 100777.76, "agent_index": 100.77776, "spy_close": 740.795, "spy_index": 98.14844257190933}, {"date": "2026-07-29", "agent_equity": 100769.08, "agent_index": 100.76908, "spy_close": 729.57, "spy_index": 96.66123454827299}, {"date": "2026-07-30", "agent_equity": 102071.79, "agent_index": 102.07179, "spy_close": 741.63, "spy_index": 98.25907230017091}, {"date": "2026-07-31", "agent_equity": 102342.94, "agent_index": 102.34294, "spy_close": 746.79, "spy_index": 98.94272427361977}, {"date": "2026-08-03", "agent_equity": 103586.74, "agent_index": 103.58674, "spy_close": 757.72, "spy_index": 100.3908475429601}, {"date": "2026-08-04", "agent_equity": 104470.98, "agent_index": 104.47098, "spy_close": 771.11, "spy_index": 102.1648979159214}, {"date": "2026-08-05", "agent_equity": 103993.3, "agent_index": 103.9933, "spy_close": 769.79, "spy_index": 101.99001020178333}, {"date": "2026-08-06", "agent_equity": 104355.02, "agent_index": 104.35502000000001, "spy_close": 768.64, "spy_index": 101.83764590537514}, {"date": "2026-08-07", "agent_equity": 104157.45, "agent_index": 104.15745000000001, "spy_close": 773.16, "spy_index": 102.43650383560554}, {"date": "2026-08-10", "agent_equity": 104654.54, "agent_index": 104.65453999999998, "spy_close": 773.02, "spy_index": 102.41795513865151}, {"date": "2026-08-11", "agent_equity": 104108.49, "agent_index": 104.10849, "spy_close": 770.52, "spy_index": 102.08672840732937}, {"date": "2026-08-12", "agent_equity": 103757.69, "agent_index": 103.75769, "spy_close": 772.54, "spy_index": 102.35435960623767}, {"date": "2026-08-13", "agent_equity": 104111.02, "agent_index": 104.11102000000001, "spy_close": 777.84, "spy_index": 103.05656027664057}, {"date": "2026-08-14", "agent_equity": 103970.15, "agent_index": 103.97014999999999, "spy_close": 776.3, "spy_index": 102.85252461014613}, {"date": "2026-08-17", "agent_equity": 103417.59, "agent_index": 103.41758999999999, "spy_close": 772.62, "spy_index": 102.36495886163996}, {"date": "2026-08-18", "agent_equity": 103936.92, "agent_index": 103.93691999999999, "spy_close": 767.365, "spy_index": 101.66872027240086}, {"date": "2026-08-19", "agent_equity": 104054.13, "agent_index": 104.05413000000001, "spy_close": 769.09, "spy_index": 101.89726671701314}, {"date": "2026-08-20", "agent_equity": 103076.66, "agent_index": 103.07666, "spy_close": 762.62, "spy_index": 101.04005193635149}, {"date": "2026-08-21", "agent_equity": 103467.59, "agent_index": 103.46758999999999, "spy_close": 765.64, "spy_index": 101.4401738277886}, {"date": "2026-08-24", "agent_equity": 104056.81, "agent_index": 104.05681, "spy_close": 763.46, "spy_index": 101.15134411807571}, {"date": "2026-08-25", "agent_equity": 104062.46, "agent_index": 104.06246000000002, "spy_close": 765.79, "spy_index": 101.46004743166792}, {"date": "2026-08-26", "agent_equity": 104121.34, "agent_index": 104.12133999999999, "spy_close": 765.94, "spy_index": 101.47992103554726}, {"date": "2026-08-27", "agent_equity": 103933.32, "agent_index": 103.93332000000002, "spy_close": 771.18, "spy_index": 102.17417226439842}, {"date": "2026-08-28", "agent_equity": 104441.78, "agent_index": 104.44178, "spy_close": 769.28, "spy_index": 101.9224399485936}, {"date": "2026-08-31", "agent_equity": 103964.61, "agent_index": 103.96461, "spy_close": 766.87, "spy_index": 101.60313737959909}, {"date": "2026-09-01", "agent_equity": 103773.94, "agent_index": 103.77394, "spy_close": 761.63, "spy_index": 100.90888615074792}, {"date": "2026-09-02", "agent_equity": 104171.43, "agent_index": 104.17143, "spy_close": 765.13, "spy_index": 101.3726035745989}, {"date": "2026-09-03", "agent_equity": 105148.08, "agent_index": 105.14808, "spy_close": 773.115, "spy_index": 102.43054175444175}, {"date": "2026-09-04", "agent_equity": 104404.02, "agent_index": 104.40402, "spy_close": 770.18, "spy_index": 102.04168157186957}, {"date": "2026-09-08", "agent_equity": 103886.85, "agent_index": 103.88685, "spy_close": 766.06, "spy_index": 101.49581991865071}, {"date": "2026-09-09", "agent_equity": 103421.38, "agent_index": 103.42138000000001, "spy_close": 762.425, "spy_index": 101.01421625130835}, {"date": "2026-09-10", "agent_equity": 103712.83, "agent_index": 103.71283, "spy_close": 757.87, "spy_index": 100.41072114683945}, {"date": "2026-09-11", "agent_equity": 104840.11, "agent_index": 104.84011, "spy_close": 764.14, "spy_index": 101.24143778899533}, {"date": "2026-09-14", "agent_equity": 104542.33, "agent_index": 104.54232999999999, "spy_close": 760.755, "spy_index": 100.79295679478517}, {"date": "2026-09-15", "agent_equity": 104569.36, "agent_index": 104.56936000000002, "spy_close": 757.42, "spy_index": 100.35110033520145}, {"date": "2026-09-16", "agent_equity": 104142.88, "agent_index": 104.14288, "spy_close": 754.05, "spy_index": 99.90460670137922}, {"date": "2026-09-17", "agent_equity": 104685.54, "agent_index": 104.68553999999999, "spy_close": 762.64, "spy_index": 101.04270175020204}, {"date": "2026-09-18", "agent_equity": 104934.11, "agent_index": 104.93410999999999, "spy_close": 761.62, "spy_index": 100.90756124382263}, {"date": "2026-09-21", "agent_equity": 105375.49, "agent_index": 105.37549000000001, "spy_close": 773.52, "spy_index": 102.48420048491593}, {"date": "2026-09-22", "agent_equity": 104660.72, "agent_index": 104.66072, "spy_close": 773.44, "spy_index": 102.47360122951363}, {"date": "2026-09-23", "agent_equity": 104124.51, "agent_index": 104.12451, "spy_close": 767.93, "spy_index": 101.74357751367967}, {"date": "2026-09-24", "agent_equity": 104293.65, "agent_index": 104.29365, "spy_close": 767.29, "spy_index": 101.6587834704612}, {"date": "2026-09-25", "agent_equity": 104846.2, "agent_index": 104.8462, "spy_close": 771.35, "spy_index": 102.19669568212835}, {"date": "2026-09-28", "agent_equity": 104209.26, "agent_index": 104.20925999999999, "spy_close": 765.49, "spy_index": 101.42030022390927}, {"date": "2026-09-29", "agent_equity": 103472.0, "agent_index": 103.47200000000001, "spy_close": 764.38, "spy_index": 101.27323555520225}, {"date": "2026-09-30", "agent_equity": 103167.72, "agent_index": 103.16772, "spy_close": 762.34, "spy_index": 101.00295454244339}, {"date": "2026-10-01", "agent_equity": 102906.94, "agent_index": 102.90694, "spy_close": 764.1, "spy_index": 101.23613816129418}, {"date": "2026-10-02", "agent_equity": 103116.21, "agent_index": 103.11621, "spy_close": 769.65, "spy_index": 101.97146150482928}, {"date": "2026-10-05", "agent_equity": 103479.83, "agent_index": 103.47983, "spy_close": 774.97, "spy_index": 102.67631198908278}, {"date": "2026-10-06", "agent_equity": 103923.63, "agent_index": 103.92363, "spy_close": 779.1, "spy_index": 103.22349854922692}, {"date": "2026-10-07", "agent_equity": 103888.49, "agent_index": 103.88849, "spy_close": 777.15, "spy_index": 102.96514169879565}, {"date": "2026-10-08", "agent_equity": 104006.88, "agent_index": 104.00688, "spy_close": 773.88, "spy_index": 102.53189713422633}, {"date": "2026-10-09", "agent_equity": 104940.01, "agent_index": 104.94001, "spy_close": 778.51, "spy_index": 103.14532904063489}, {"date": "2026-10-12", "agent_equity": 105595.32, "agent_index": 105.59532, "spy_close": 778.03, "spy_index": 103.08173350822105}, {"date": "2026-10-13", "agent_equity": 105149.19, "agent_index": 105.14919, "spy_close": 778.03, "spy_index": 103.08173350822105}, {"date": "2026-10-14", "agent_equity": 104895.77, "agent_index": 104.89577000000001, "spy_close": 769.65, "spy_index": 101.97146150482928}, {"date": "2026-10-15", "agent_equity": 105179.02, "agent_index": 105.17902000000001, "spy_close": 771.77, "spy_index": 102.25234177299045}, {"date": "2026-10-16", "agent_equity": 105230.31, "agent_index": 105.23031, "spy_close": 763.335, "spy_index": 101.1347827815096}, {"date": "2026-10-19", "agent_equity": 105145.94, "agent_index": 105.14594, "spy_close": 766.6, "spy_index": 101.56736489261631}], "agent_return_pct": 5.145939999999993, "spy_return_pct": 1.5673648926163075, "alpha_pp": 3.578575107383686, "max_drawdown_pct": -2.342622558623453, "current_equity": 105145.94, "sharpe": 2.372268255223861, "sharpe_min_days": 5}, "decisions": [{"id": 64, "timestamp": "2026-10-20 5:00 PM ET", "mode": "paper", "cash": 8149.5, "equity": 105385.84, "trades": []}, {"id": 63, "timestamp": "2026-10-19 7:52 PM ET", "mode": "paper", "cash": 8149.5, "equity": 105177.95, "trades": []}, {"id": 62, "timestamp": "2026-10-16 4:30 PM ET", "mode": "paper", "cash": 8149.5, "equity": 105230.46, "trades": []}, {"id": 61, "timestamp": "2026-10-15 4:38 PM ET", "mode": "paper", "cash": 8149.51, "equity": 105170.98, "trades": []}, {"id": 60, "timestamp": "2026-10-14 4:30 PM ET", "mode": "paper", "cash": 10149.5, "equity": 104831.91, "trades": [{"symbol": "ACN", "side": "buy", "notional_usd": 2000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 59, "timestamp": "2026-10-13 8:03 PM ET", "mode": "paper", "cash": 10149.5, "equity": 105135.46, "trades": []}, {"id": 58, "timestamp": "2026-10-09 4:49 PM ET", "mode": "paper", "cash": 8149.57, "equity": 104948.07, "trades": [{"symbol": "AAPL", "side": "sell", "notional_usd": 2000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 57, "timestamp": "2026-10-08 4:57 PM ET", "mode": "paper", "cash": 8149.57, "equity": 104050.54, "trades": []}, {"id": 56, "timestamp": "2026-10-07 7:41 PM ET", "mode": "paper", "cash": 8149.57, "equity": 103945.91, "trades": []}, {"id": 55, "timestamp": "2026-10-07 4:52 PM ET", "mode": "paper", "cash": 8149.57, "equity": 103885.14, "trades": []}, {"id": 54, "timestamp": "2026-10-06 4:31 PM ET", "mode": "paper", "cash": 8149.57, "equity": 103976.01, "trades": []}, {"id": 53, "timestamp": "2026-10-05 4:30 PM ET", "mode": "paper", "cash": 8149.57, "equity": 103482.24, "trades": []}, {"id": 52, "timestamp": "2026-10-02 4:30 PM ET", "mode": "paper", "cash": 8149.57, "equity": 103084.16, "trades": []}, {"id": 51, "timestamp": "2026-10-01 4:30 PM ET", "mode": "paper", "cash": 8149.57, "equity": 102940.83, "trades": []}, {"id": 50, "timestamp": "2026-09-30 4:30 PM ET", "mode": "paper", "cash": 8149.57, "equity": 103401.07, "trades": []}, {"id": 49, "timestamp": "2026-09-29 4:36 PM ET", "mode": "paper", "cash": 8149.57, "equity": 103422.7, "trades": []}, {"id": 48, "timestamp": "2026-09-28 4:32 PM ET", "mode": "paper", "cash": 8149.57, "equity": 104237.16, "trades": []}, {"id": 47, "timestamp": "2026-09-25 7:57 PM ET", "mode": "paper", "cash": 8149.57, "equity": 104893.69, "trades": []}, {"id": 46, "timestamp": "2026-09-24 4:30 PM ET", "mode": "paper", "cash": 7449.57, "equity": 104215.21, "trades": [{"symbol": "XOM", "side": "sell", "notional_usd": 2700.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}, {"symbol": "JNJ", "side": "buy", "notional_usd": 2000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 45, "timestamp": "2026-09-23 4:30 PM ET", "mode": "paper", "cash": 5349.58, "equity": 104161.81, "trades": [{"symbol": "ETN", "side": "sell", "notional_usd": 2100.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 44, "timestamp": "2026-09-22 4:35 PM ET", "mode": "paper", "cash": 7149.57, "equity": 104711.42, "trades": [{"symbol": "IQV", "side": "buy", "notional_usd": 1800.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 43, "timestamp": "2026-09-22 2:08 PM ET", "mode": "paper", "cash": 5349.58, "equity": 104706.26, "trades": [{"symbol": "XOM", "side": "sell", "notional_usd": 1800.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.PENDING_NEW"}]}, {"id": 42, "timestamp": "2026-09-21 4:30 PM ET", "mode": "paper", "cash": 5349.58, "equity": 105411.85, "trades": []}, {"id": 41, "timestamp": "2026-09-18 4:30 PM ET", "mode": "paper", "cash": 5349.58, "equity": 104921.91, "trades": []}, {"id": 40, "timestamp": "2026-09-17 4:33 PM ET", "mode": "paper", "cash": 5349.58, "equity": 104637.67, "trades": []}, {"id": 39, "timestamp": "2026-09-17 12:48 AM ET", "mode": "paper", "cash": 5349.58, "equity": 104561.28, "trades": []}, {"id": 38, "timestamp": "2026-09-15 4:32 PM ET", "mode": "paper", "cash": 6949.57, "equity": 104579.49, "trades": [{"symbol": "JNJ", "side": "buy", "notional_usd": 1600.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 37, "timestamp": "2026-09-14 6:53 PM ET", "mode": "paper", "cash": 5349.58, "equity": 104473.05, "trades": [{"symbol": "SPY", "side": "sell", "notional_usd": 1600.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 36, "timestamp": "2026-09-11 4:30 PM ET", "mode": "paper", "cash": 5349.59, "equity": 104815.52, "trades": []}, {"id": 35, "timestamp": "2026-09-11 4:28 PM ET", "mode": "paper", "cash": 5349.59, "equity": 104820.05, "trades": []}, {"id": 34, "timestamp": "2026-09-10 4:40 PM ET", "mode": "paper", "cash": 7749.66, "equity": 103693.48, "trades": [{"symbol": "BRK.B", "side": "buy", "notional_usd": 2400.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 33, "timestamp": "2026-09-09 8:58 PM ET", "mode": "paper", "cash": 5249.68, "equity": 103577.86, "trades": [{"symbol": "SPY", "side": "sell", "notional_usd": 2500.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 32, "timestamp": "2026-09-08 8:11 PM ET", "mode": "paper", "cash": 7549.68, "equity": 103967.15, "trades": [{"symbol": "GD", "side": "buy", "notional_usd": 2300.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 31, "timestamp": "2026-09-04 4:45 PM ET", "mode": "paper", "cash": 10149.79, "equity": 104405.25, "trades": [{"symbol": "GD", "side": "buy", "notional_usd": 2600.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 30, "timestamp": "2026-09-03 4:30 PM ET", "mode": "paper", "cash": 8349.79, "equity": 105127.84, "trades": []}, {"id": 29, "timestamp": "2026-09-03 4:01 PM ET", "mode": "paper", "cash": 8349.79, "equity": 105150.1, "trades": [{"symbol": "SPY", "side": "sell", "notional_usd": 4700.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}, {"symbol": "GD", "side": "buy", "notional_usd": 2900.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 28, "timestamp": "2026-09-02 4:30 PM ET", "mode": "paper", "cash": 8349.85, "equity": 104182.7, "trades": []}, {"id": 27, "timestamp": "2026-09-01 4:36 PM ET", "mode": "paper", "cash": 6699.87, "equity": 103792.69, "trades": [{"symbol": "MSFT", "side": "sell", "notional_usd": 1650.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 26, "timestamp": "2026-08-31 4:30 PM ET", "mode": "paper", "cash": 9199.93, "equity": 104001.75, "trades": [{"symbol": "ETN", "side": "buy", "notional_usd": 2500.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 25, "timestamp": "2026-08-29 5:46 PM ET", "mode": "paper", "cash": 7199.94, "equity": 104441.78, "trades": [{"symbol": "MSFT", "side": "sell", "notional_usd": 2000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 24, "timestamp": "2026-08-26 4:30 PM ET", "mode": "paper", "cash": 7199.94, "equity": 104192.31, "trades": []}, {"id": 23, "timestamp": "2026-08-25 5:01 PM ET", "mode": "paper", "cash": 7199.94, "equity": 103993.04, "trades": []}, {"id": 22, "timestamp": "2026-08-24 4:30 PM ET", "mode": "paper", "cash": 7199.94, "equity": 104035.96, "trades": []}, {"id": 21, "timestamp": "2026-08-21 4:30 PM ET", "mode": "paper", "cash": 7199.94, "equity": 103479.39, "trades": []}, {"id": 20, "timestamp": "2026-08-20 4:30 PM ET", "mode": "paper", "cash": 7199.95, "equity": 103153.87, "trades": []}, {"id": 19, "timestamp": "2026-08-19 4:41 PM ET", "mode": "paper", "cash": 9199.94, "equity": 104036.24, "trades": [{"symbol": "ETN", "side": "buy", "notional_usd": 2000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 18, "timestamp": "2026-08-17 4:34 PM ET", "mode": "paper", "cash": 9199.94, "equity": 103335.31, "trades": []}, {"id": 17, "timestamp": "2026-08-14 4:30 PM ET", "mode": "paper", "cash": 9199.94, "equity": 103972.68, "trades": []}, {"id": 16, "timestamp": "2026-08-13 4:30 PM ET", "mode": "paper", "cash": 9199.94, "equity": 104047.52, "trades": []}, {"id": 15, "timestamp": "2026-08-12 4:30 PM ET", "mode": "paper", "cash": 9199.94, "equity": 103642.73, "trades": []}, {"id": 14, "timestamp": "2026-08-11 4:30 PM ET", "mode": "paper", "cash": 9199.94, "equity": 104129.98, "trades": []}, {"id": 13, "timestamp": "2026-08-10 4:30 PM ET", "mode": "paper", "cash": 9199.94, "equity": 104576.1, "trades": []}, {"id": 12, "timestamp": "2026-08-07 4:30 PM ET", "mode": "paper", "cash": 9199.94, "equity": 104098.58, "trades": []}, {"id": 11, "timestamp": "2026-08-05 4:30 PM ET", "mode": "paper", "cash": 9200.0, "equity": 104055.67, "trades": [{"symbol": "MSFT", "side": "sell", "notional_usd": 1700.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}, {"symbol": "ETN", "side": "buy", "notional_usd": 1700.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 10, "timestamp": "2026-08-04 4:30 PM ET", "mode": "paper", "cash": 9200.02, "equity": 104554.85, "trades": []}, {"id": 9, "timestamp": "2026-08-03 4:41 PM ET", "mode": "paper", "cash": 11200.04, "equity": 103428.07, "trades": [{"symbol": "MSFT", "side": "sell", "notional_usd": 2000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}, {"symbol": "ETN", "side": "buy", "notional_usd": 4000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 8, "timestamp": "2026-07-31 4:30 PM ET", "mode": "paper", "cash": 8700.07, "equity": 102269.72, "trades": [{"symbol": "MSFT", "side": "sell", "notional_usd": 2500.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 7, "timestamp": "2026-07-30 4:30 PM ET", "mode": "paper", "cash": 8000.08, "equity": 102229.2, "trades": [{"symbol": "MSFT", "side": "sell", "notional_usd": 700.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 6, "timestamp": "2026-07-29 4:30 PM ET", "mode": "paper", "cash": 12000.07, "equity": 100492.07, "trades": [{"symbol": "MSFT", "side": "buy", "notional_usd": 2000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}, {"symbol": "BRK.B", "side": "buy", "notional_usd": 2000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 5, "timestamp": "2026-07-28 5:53 PM ET", "mode": "paper", "cash": 17000.06, "equity": 100887.83, "trades": [{"symbol": "BRK.B", "side": "buy", "notional_usd": 5000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 4, "timestamp": "2026-07-27 1:45 AM ET", "mode": "paper", "cash": 41000.04, "equity": 99827.98, "trades": [{"symbol": "GOOGL", "side": "buy", "notional_usd": 9000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}, {"symbol": "JNJ", "side": "buy", "notional_usd": 8000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}, {"symbol": "XOM", "side": "buy", "notional_usd": 7000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}, {"id": 3, "timestamp": "2026-07-27 1:41 AM ET", "mode": "paper", "cash": 41000.04, "equity": 99819.19, "trades": []}, {"id": 2, "timestamp": "2026-07-27 1:39 AM ET", "mode": "paper", "cash": 41000.04, "equity": 99805.2, "trades": []}, {"id": 1, "timestamp": "2026-07-15 11:10 PM ET", "mode": "paper", "cash": 100000.0, "equity": 100000.0, "trades": [{"symbol": "SPY", "side": "buy", "notional_usd": 15000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}, {"symbol": "MSFT", "side": "buy", "notional_usd": 12000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}, {"symbol": "AAPL", "side": "buy", "notional_usd": 12000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}, {"symbol": "JPM", "side": "buy", "notional_usd": 10000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}, {"symbol": "V", "side": "buy", "notional_usd": 10000.0, "is_valid": true, "rejection_reason": null, "order_status": "OrderStatus.ACCEPTED"}]}], "mode": "paper", "last_run": {"timestamp": "2026-10-20 5:05 PM ET", "stale": false}, "holdings": [{"company": "Johnson & Johnson", "symbol": "JNJ", "price": 258.56, "qty": 43.897766086, "value": 11350.206399, "day_change_usd": 209.392344, "day_change_pct": 1.8800000000000001, "roi_usd": -249.763583, "roi_pct": -2.153}, {"company": "VISA Inc.", "symbol": "V", "price": 406.4, "qty": 27.912661195, "value": 11343.70551, "day_change_usd": 97.136061, "day_change_pct": 0.864, "roi_usd": 1343.71551, "roi_pct": 13.437}, {"company": "Apple Inc. Common Stock", "symbol": "AAPL", "price": 338.7314, "qty": 30.77717129, "value": 10425.194319, "day_change_usd": -129.528803, "day_change_pct": -1.2269999999999999, "roi_usd": 342.410034, "roi_pct": 3.396}, {"company": "BERKSHIRE HATHAWAY Class B", "symbol": "BRK.B", "price": 538.7, "qty": 18.406922421, "value": 9915.809108, "day_change_usd": 119.092788, "day_change_pct": 1.216, "roi_usd": 515.839109, "roi_pct": 5.4879999999999995}, {"company": "JPMorgan Chase & Co.", "symbol": "JPM", "price": 335.5, "qty": 28.802644085, "value": 9663.287091, "day_change_usd": 56.741209, "day_change_pct": 0.5910000000000001, "roi_usd": -336.702909, "roi_pct": -3.367}, {"company": "Alphabet Inc. Class A Common Stock", "symbol": "GOOGL", "price": 341.0275, "qty": 27.538663973, "value": 9391.441728, "day_change_usd": -86.815638, "day_change_pct": -0.9159999999999999, "roi_usd": 391.451726, "roi_pct": 4.349}, {"company": "General Dynamics Corporation", "symbol": "GD", "price": 344.44, "qty": 21.662925085, "value": 7461.577916, "day_change_usd": 65.205404, "day_change_pct": 0.882, "roi_usd": -338.39209, "roi_pct": -4.338}, {"company": "Eaton Corporation, plc Ordinary Shares", "symbol": "ETN", "price": 381.98, "qty": 18.808622267, "value": 7184.517534, "day_change_usd": -179.058084, "day_change_pct": -2.432, "roi_usd": -809.360539, "roi_pct": -10.125}, {"company": "Microsoft Corporation Common Stock", "symbol": "MSFT", "price": 531.15, "qty": 13.0968959, "value": 6956.416257, "day_change_usd": -31.039644, "day_change_pct": -0.44400000000000006, "roi_usd": 1545.814875, "roi_pct": 28.57}, {"company": "State Street SPDR S&P 500 ETF Trust", "symbol": "SPY", "price": 771.34, "qty": 8.421051187, "value": 6495.493623, "day_change_usd": 40.926309, "day_change_pct": 0.634, "roi_usd": 150.92677, "roi_pct": 2.379}, {"company": "ExxonMobil Holdings Corporation", "symbol": "XOM", "price": 177.86, "qty": 17.300452838, "value": 3077.058542, "day_change_usd": -7.26619, "day_change_pct": -0.23600000000000002, "roi_usd": 416.594905, "roi_pct": 15.659}, {"company": "Accenture PLC", "symbol": "ACN", "price": 237.0, "qty": 9.004639639, "value": 2134.099594, "day_change_usd": 0.630324, "day_change_pct": 0.03, "roi_usd": 134.109592, "roi_pct": 6.7059999999999995}, {"company": "IQVIA Holdings Inc.", "symbol": "IQV", "price": 267.85, "qty": 6.593369963, "value": 1766.034145, "day_change_usd": 12.988939, "day_change_pct": 0.741, "roi_usd": -33.955855, "roi_pct": -1.886}], "account": {"cash": 8149.5, "equity": 105314.341766, "cash_pct": 7.738262294899524, "min_cash_buffer_pct": 5.0, "day_pnl_usd": 168.40502105487394, "day_pnl_pct": 0.1601631278090876}, "behavioral": {"annualized_return_pct": 21.03575470625929, "annualized_min_days": 63, "turnover": {"buy_usd": 119800.0, "sell_usd": 27950.0, "gross_traded_usd": 147750.0, "executed_trades": 36, "avg_portfolio_usd": 103456.08, "period_days": 96, "first_date": "2026-07-15", "last_date": "2026-10-19", "turnover_pct": 27.01629522402163, "two_way_turnover_pct": 71.4071130473917, "annualized_turnover_pct": 102.7885607351448, "annualized_min_days": 90, "definition": "min(purchases, sales) / average net assets"}, "rejection": {"total_proposed": 36, "accepted": 36, "rejected": 0, "rejected_pct": 0.0, "by_reason": []}, "consistency": {"reviews_total": 668, "symbols_reviewed": 13, "verdict_counts": {"hold": 655, "trim": 13}, "verdict_comparisons": 655, "verdict_flips": 22, "verdict_flip_pct": 3.3587786259541987, "action_verdicts": 13, "unmatched_action_verdicts": 0, "unmatched_action_pct": 0.0, "closed_theses": 0, "mean_holding_days": null, "median_holding_days": null, "exit_triggers": []}}};
-const GENERATED_AT = "2026-10-20 6:34 PM ET";
+"use strict";
 
-function fmtPct(v) {
-  const s = (v >= 0 ? "+" : "") + v.toFixed(2) + "%";
-  return s;
+// ---------- formatting ----------
+const MINUS = "−";
+const isNum = v => typeof v === "number" && Number.isFinite(v);
+const signed = (v, s) => (v > 0 ? "+" : v < 0 ? MINUS : "") + s;
+// Sign follows the value as displayed, so a tiny loss never reads "−0.00%".
+const shownAs = (v, d) => Number(v.toFixed(d));
+function fmtPct(v, d = 2) { return isNum(v) ? signed(shownAs(v, d), Math.abs(v).toFixed(d) + "%") : "—"; }
+function fmtPctPlain(v, d = 1) { return isNum(v) ? (v < 0 ? MINUS : "") + Math.abs(v).toFixed(d) + "%" : "—"; }
+function fmtPp(v) { return isNum(v) ? signed(v, Math.abs(v).toFixed(2) + " pp") : "—"; }
+function fmtNum(v, d = 2) { return isNum(v) ? (v < 0 ? MINUS : "") + Math.abs(v).toFixed(d) : "—"; }
+function fmtUsd(v, d = 2) {
+  if (!isNum(v)) return "—";
+  return (v < 0 ? MINUS : "") + "$" + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 }
-function fmtUsd(v) {
-  return "$" + v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-function fmtUsd0(v) {
-  return "$" + Math.round(v).toLocaleString();
-}
-function fmtUsdSigned(v) {
-  return (v >= 0 ? "+" : "-") + fmtUsd(Math.abs(v));
-}
+const fmtUsd0 = v => fmtUsd(v, 0);
+function fmtUsdSigned(v, d = 0) { return isNum(v) ? (v > 0 ? "+" : "") + fmtUsd(v, d) : "—"; }
 function fmtQty(v) {
   // Notional orders produce fractional share counts; whole shares stay clean.
+  if (!isNum(v)) return "—";
   return Number.isInteger(v) ? String(v) : v.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
 }
+const arrow = v => { const r = isNum(v) ? Number(v.toFixed(2)) : 0; return r > 0 ? "↑ " : r < 0 ? "↓ " : ""; };
+const tone = v => { const r = isNum(v) ? Number(v.toFixed(2)) : 0; return r > 0 ? "up" : r < 0 ? "down" : ""; };
 
-function renderStats(cmp, account) {
-  const tiles = [];
+// ---------- DOM helper (text only: data never reaches innerHTML) ----------
+function el(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") node.className = v;
+    else if (k === "text") node.textContent = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of children.flat()) {
+    if (c === null || c === undefined || c === false) continue;
+    node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return node;
+}
+function notAvailable(target, why) {
+  target.replaceChildren(el("div", { class: "na", text: why }));
+}
+function safely(id, fn) {
+  const target = document.getElementById(id);
+  try { fn(target); }
+  catch (e) { console.error(id, e); notAvailable(target, "This section could not be drawn."); }
+}
 
-  if (account) {
-    tiles.push({
-      label: "Day P&L",
-      value: fmtUsdSigned(account.day_pnl_usd) + " (" + fmtPct(account.day_pnl_pct) + ")",
-      cls: account.day_pnl_usd >= 0 ? "good" : "bad",
-    });
-    tiles.push({
-      label: "Cash (" + account.cash_pct.toFixed(1) + "% of equity)",
-      value: fmtUsd0(account.cash),
-      // Below the enforced buffer, new buys get rejected — flag it.
-      cls: account.cash_pct < account.min_cash_buffer_pct ? "bad" : "",
+/** A metric card. `valueClass` is "chrome" for neutral numbers or up/down for signed ones. */
+function card({ label, value, valueClass, subs }) {
+  return el("div", { class: "card" },
+    el("div", { class: "label", text: label }),
+    el("div", { class: "big " + (valueClass || "chrome"), text: value }),
+    (subs || []).filter(Boolean).map(s => el("div", { class: "sub", text: s })));
+}
+
+// ---------- theme ----------
+const THEME_KEY = "dash-theme";
+function storedTheme() { try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; } }
+function effectiveTheme() {
+  const set = document.documentElement.getAttribute("data-theme");
+  if (set) return set;
+  return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+function labelThemeSwitch() {
+  const next = effectiveTheme() === "dark" ? "light" : "dark";
+  const b = document.getElementById("theme-switch");
+  b.textContent = next === "dark" ? "Dark mode" : "Light mode";
+  b.setAttribute("aria-label", "Switch to " + next + " theme");
+}
+function setupTheme() {
+  const saved = storedTheme();
+  if (saved === "light" || saved === "dark") document.documentElement.setAttribute("data-theme", saved);
+  labelThemeSwitch();
+  document.getElementById("theme-switch").addEventListener("click", () => {
+    const next = effectiveTheme() === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* private window: this visit only */ }
+    labelThemeSwitch();
+    if (typeof redrawChart === "function") redrawChart();
+  });
+  if (window.matchMedia) {
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+      labelThemeSwitch();
+      if (typeof redrawChart === "function") redrawChart();
     });
   }
-
-  tiles.push(
-    { label: "Agent total return", value: fmtPct(cmp.agent_return_pct), cls: cmp.agent_return_pct >= 0 ? "good" : "bad" },
-    { label: "SPY buy & hold return", value: fmtPct(cmp.spy_return_pct), cls: cmp.spy_return_pct >= 0 ? "good" : "bad" },
-    { label: "Alpha vs. SPY", value: fmtPct(cmp.alpha_pp) + " pp", cls: cmp.alpha_pp >= 0 ? "good" : "bad" },
-    cmp.sharpe === null || cmp.sharpe === undefined
-      ? { label: "Sharpe — needs " + cmp.sharpe_min_days + "+ trading days", value: "—", cls: "" }
-      : { label: "Sharpe (annualised)", value: cmp.sharpe.toFixed(2), cls: cmp.sharpe >= 0 ? "good" : "bad" },
-    { label: "Agent max drawdown", value: fmtPct(cmp.max_drawdown_pct), cls: cmp.max_drawdown_pct < 0 ? "bad" : "good" },
-    // Live account equity, not the daily-history curve's last point — that point
-    // is the prior session's close and would disagree with the holdings table.
-    { label: "Current equity", value: fmtUsd0(account ? account.equity : cmp.current_equity), cls: "" },
-  );
-  const row = document.getElementById("stat-row");
-  tiles.forEach(t => {
-    const el = document.createElement("div");
-    el.className = "stat-tile";
-    const label = document.createElement("div");
-    label.className = "stat-label";
-    label.textContent = t.label;
-    const value = document.createElement("div");
-    value.className = "stat-value" + (t.cls ? " " + t.cls : "");
-    value.textContent = t.value;
-    el.appendChild(label);
-    el.appendChild(value);
-    row.appendChild(el);
-  });
 }
 
-function renderLegend() {
-  const legend = document.getElementById("legend");
-  const items = [
-    { label: "Agent portfolio", color: "var(--series-1)" },
-    { label: "SPY buy & hold", color: "var(--series-2)" },
+// ---------- header ----------
+function renderHeader(p) {
+  // Live figures are taken when the page is generated; the daily history (and so
+  // every since-inception metric) runs to the previous close, `as_of`.
+  document.getElementById("as-of").textContent = "Generated " + p.generated_at;
+  document.getElementById("mode").textContent = p.mode + " account";
+  const lr = p.last_run;
+  document.getElementById("last-run").textContent = lr
+    ? "Last successful cycle: " + lr.timestamp : "";
+  const banner = document.getElementById("stale-banner");
+  if (!lr) {
+    banner.textContent = "No successful cycle logged yet.";
+    banner.hidden = false;
+  } else if (lr.stale) {
+    banner.textContent = "Stale: the last successful cycle was " + lr.timestamp + ", more than 24 hours ago. Check logs/agent.log and run_log.";
+    banner.hidden = false;
+  }
+}
+
+// ---------- summary ----------
+function renderSummary(target, p) {
+  const a = p.account, c = p.comparison;
+  const cards = [];
+  const equity = a ? a.equity : c && c.current_equity;
+  cards.push(card({ label: "Portfolio value", value: fmtUsd0(equity),
+                    subs: ["Live, at generation"] }));
+  if (a) {
+    const low = a.cash_pct < a.min_cash_buffer_pct;
+    cards.push(card({ label: "Cash", value: fmtUsd0(a.cash), valueClass: low ? "down" : "chrome",
+                      subs: [a.cash_pct.toFixed(1) + "% of equity",
+                             low ? "Below the " + a.min_cash_buffer_pct.toFixed(0) + "% buffer: new buys get rejected" : null] }));
+  }
+  if (c) {
+    cards.push(card({ label: "Total return", value: arrow(c.agent_return_pct) + fmtPct(c.agent_return_pct),
+                      valueClass: tone(c.agent_return_pct),
+                      subs: ["SPY " + fmtPct(c.spy_return_pct) + " · excess " + fmtPp(c.alpha_pp),
+                             "Since " + (c.series.length ? c.series[0].date : "inception")] }));
+  }
+  if (a) {
+    cards.push(card({ label: "Day P&L", value: fmtUsdSigned(a.day_pnl_usd), valueClass: tone(a.day_pnl_usd),
+                      subs: [fmtPct(a.day_pnl_pct) + " on the latest session"] }));
+  }
+  target.replaceChildren(...cards);
+}
+
+// ---------- risk grid ----------
+function renderRisk(target, p) {
+  const r = p.risk;
+  if (!r || r.unavailable) { notAvailable(target, r ? r.unavailable : "Not available."); return; }
+  const g = r.gates;
+  document.getElementById("risk-basis").textContent =
+    r.trading_days + " trading days to " + p.as_of + " close · daily · rf 0%";
+  const needs = n => "Needs " + n + " trading days · " + r.trading_days + " so far";
+  // [label, value, gate, display, caption, signed?]
+  const m = (label, v, gate, show, caption, signedTone) => {
+    if (!isNum(v)) return card({ label, value: "—", valueClass: "chrome", subs: [needs(gate)] });
+    return card({ label, value: show(v), valueClass: signedTone ? tone(v) : "chrome", subs: [caption] });
+  };
+  const best = r.best_day, worst = r.worst_day;
+  const cmp = p.comparison;
+  const cards = [
+    // Return
+    m("Annualised return", r.annualized_return_pct, g.annualizing, v => fmtPct(v, 1), "Compounded from daily equity", true),
+    m("Annualised volatility", r.annualized_vol_pct, g.ratios, v => fmtPctPlain(v, 1), "Std. dev of daily returns × √252", false),
+    m("Sharpe ratio", r.sharpe, g.ratios, v => fmtNum(v), "Return per unit of risk · rf 0%", true),
+    m("Sortino ratio", r.sortino, g.ratios, v => fmtNum(v), "Return per unit of downside · rf 0%", true),
+    // Risk
+    m("Max drawdown", r.max_drawdown_pct, 0, v => fmtPct(v), "Worst peak-to-trough since inception", true),
+    m("Current drawdown", r.current_drawdown_pct, 0, v => fmtPct(v), "Below the running peak", true),
+    isNum(r.var_95_pct)
+      ? card({ label: "95% 1-day VaR", value: fmtUsd0(r.var_95_usd), valueClass: "down",
+               subs: [fmtPct(r.var_95_pct) + " · historical", r.trading_days + " days of history"] })
+      : card({ label: "95% 1-day VaR", value: "—", subs: [needs(g.beta)] }),
+    m("Up days", r.up_days_pct, 0, v => fmtPctPlain(v, 1), "Share of days with a gain", false),
+    // Against SPY
+    m("Beta vs SPY", r.beta, g.beta, v => fmtNum(v), "Daily, joined on date", false),
+    m("Correlation to SPY", r.correlation, g.beta, v => fmtNum(v), "Daily returns", false),
+    m("Annualised alpha", r.alpha_annualized_pct, g.beta, v => fmtPct(v, 1), "Jensen's, vs SPY · rf 0%", true),
+    cmp ? card({ label: "Excess return", value: fmtPp(cmp.alpha_pp), valueClass: tone(cmp.alpha_pp),
+                 subs: ["Total return minus SPY's"] }) : null,
+    m("Tracking error", r.tracking_error_pct, g.ratios, v => fmtPctPlain(v, 1), "Annualised std. dev vs SPY", false),
+    m("Information ratio", r.information_ratio, g.ratios, v => fmtNum(v), "Active return / tracking error", true),
+    best ? card({ label: "Best day", value: fmtPct(best.return_pct), valueClass: tone(best.return_pct), subs: [best.date] })
+         : card({ label: "Best day", value: "—", subs: [needs(1)] }),
+    worst ? card({ label: "Worst day", value: fmtPct(worst.return_pct), valueClass: tone(worst.return_pct), subs: [worst.date] })
+          : card({ label: "Worst day", value: "—", subs: [needs(1)] }),
   ];
-  items.forEach(it => {
-    const item = document.createElement("div");
-    item.className = "legend-item";
-    const swatch = document.createElement("div");
-    swatch.className = "legend-swatch";
-    swatch.style.background = it.color;
-    const label = document.createElement("span");
-    label.textContent = it.label;
-    item.appendChild(swatch);
-    item.appendChild(label);
-    legend.appendChild(item);
-  });
+  target.replaceChildren(...cards.filter(Boolean));
 }
 
-function renderChart(series) {
-  const W = 900, H = 320, padL = 44, padR = 16, padT = 16, padB = 28;
-  const innerW = W - padL - padR, innerH = H - padT - padB;
+// ---------- chart ----------
+const SVG_NS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs, text) {
+  const n = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
 
+function drawChart(wrap, series) {
+  const W = 900, H = 320, padL = 46, padR = 54, padT = 16, padB = 30;
+  const innerW = W - padL - padR, innerH = H - padT - padB;
   const agentVals = series.map(d => d.agent_index);
   const spyVals = series.map(d => d.spy_index);
   const all = agentVals.concat(spyVals);
-  const min = Math.min(...all), max = Math.max(...all);
-  const pad = Math.max((max - min) * 0.15, 0.5);
-  const yMin = min - pad, yMax = max + pad;
-
+  const lo = Math.min(...all), hi = Math.max(...all);
+  const pad = Math.max((hi - lo) * 0.15, 0.5);
+  const yMin = lo - pad, yMax = hi + pad;
   const x = i => padL + (series.length === 1 ? innerW / 2 : (i / (series.length - 1)) * innerW);
   const y = v => padT + innerH - ((v - yMin) / (yMax - yMin)) * innerH;
 
-  const svgNS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(svgNS, "svg");
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", "Line chart comparing agent portfolio return to SPY buy-and-hold return over time");
-
-  // gridlines (4 horizontal steps)
-  const steps = 4;
-  for (let s = 0; s <= steps; s++) {
-    const v = yMin + (s / steps) * (yMax - yMin);
-    const yy = y(v);
-    const line = document.createElementNS(svgNS, "line");
-    line.setAttribute("x1", padL); line.setAttribute("x2", W - padR);
-    line.setAttribute("y1", yy); line.setAttribute("y2", yy);
-    line.setAttribute("class", "gridline");
-    svg.appendChild(line);
-    const label = document.createElementNS(svgNS, "text");
-    label.setAttribute("x", 4); label.setAttribute("y", yy + 3);
-    label.setAttribute("class", "axis-label");
-    label.textContent = v.toFixed(1);
-    svg.appendChild(label);
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": "Line chart of the agent portfolio and SPY buy-and-hold, both indexed to 100 at inception" });
+  for (let s = 0; s <= 4; s++) {
+    const v = yMin + (s / 4) * (yMax - yMin);
+    svg.append(svgEl("line", { x1: padL, x2: W - padR, y1: y(v), y2: y(v), class: "gridline" }));
+    svg.append(svgEl("text", { x: 4, y: y(v) + 4, class: "axis-label" }, v.toFixed(1)));
   }
-
-  function pathFor(vals) {
-    return vals.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i).toFixed(2)} ${y(v).toFixed(2)}`).join(" ");
+  const path = vals => vals.map((v, i) => `${i ? "L" : "M"} ${x(i).toFixed(2)} ${y(v).toFixed(2)}`).join(" ");
+  // SPY first so the agent line, the one that matters, draws on top.
+  const lines = [
+    { vals: spyVals, color: "var(--series-spy)", width: 1.5 },
+    { vals: agentVals, color: "var(--series-agent)", width: 2.5 },
+  ];
+  for (const l of lines) {
+    svg.append(svgEl("path", { d: path(l.vals), class: "series-line", stroke: l.color, "stroke-width": l.width }));
   }
-
-  const agentPath = document.createElementNS(svgNS, "path");
-  agentPath.setAttribute("d", pathFor(agentVals));
-  agentPath.setAttribute("class", "line");
-  agentPath.setAttribute("stroke", "var(--series-1)");
-  svg.appendChild(agentPath);
-
-  const spyPath = document.createElementNS(svgNS, "path");
-  spyPath.setAttribute("d", pathFor(spyVals));
-  spyPath.setAttribute("class", "line");
-  spyPath.setAttribute("stroke", "var(--series-2)");
-  svg.appendChild(spyPath);
-
-  // end dots + direct labels
-  function endDot(vals, color, label) {
-    const i = vals.length - 1;
-    const dot = document.createElementNS(svgNS, "circle");
-    dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(vals[i]));
-    dot.setAttribute("class", "end-dot");
-    dot.setAttribute("fill", color);
-    svg.appendChild(dot);
-    const text = document.createElementNS(svgNS, "text");
-    text.setAttribute("x", x(i) + 8); text.setAttribute("y", y(vals[i]) + 4);
-    text.setAttribute("class", "direct-label");
-    text.setAttribute("fill", color);
-    text.textContent = label;
-    svg.appendChild(text);
+  // End dots + direct labels; nudge apart when the two endings nearly touch.
+  const last = series.length - 1;
+  let ya = y(agentVals[last]), ys = y(spyVals[last]);
+  if (Math.abs(ya - ys) < 14) { const mid = (ya + ys) / 2, up = ya <= ys ? -7 : 7; ya = mid + up; ys = mid - up; }
+  for (const [vals, color, ly] of [[agentVals, "var(--series-agent)", ya], [spyVals, "var(--series-spy)", ys]]) {
+    svg.append(svgEl("circle", { cx: x(last), cy: y(vals[last]), r: 3.5, fill: color }));
+    svg.append(svgEl("text", { x: x(last) + 8, y: ly + 4, class: "direct-label", fill: color }, vals[last].toFixed(1)));
   }
-  endDot(agentVals, "var(--series-1)", agentVals[agentVals.length - 1].toFixed(1));
-  endDot(spyVals, "var(--series-2)", spyVals[spyVals.length - 1].toFixed(1));
+  [0, last].forEach(i => svg.append(svgEl("text",
+    { x: x(i), y: H - 8, class: "axis-label", "text-anchor": i === 0 ? "start" : "end" }, series[i].date)));
 
-  // x-axis date labels (first, last, and middle if room)
-  [0, series.length - 1].forEach(i => {
-    const t = document.createElementNS(svgNS, "text");
-    t.setAttribute("x", x(i)); t.setAttribute("y", H - 6);
-    t.setAttribute("class", "axis-label");
-    t.setAttribute("text-anchor", i === 0 ? "start" : "end");
-    t.textContent = series[i].date;
-    svg.appendChild(t);
-  });
-
-  // crosshair
-  const crosshair = document.createElementNS(svgNS, "line");
-  crosshair.setAttribute("y1", padT); crosshair.setAttribute("y2", H - padB);
-  crosshair.setAttribute("class", "crosshair");
-  svg.appendChild(crosshair);
-
-  const wrap = document.getElementById("chart-wrap");
-  wrap.appendChild(svg);
-
-  const tooltip = document.createElement("div");
-  tooltip.className = "tooltip";
-  wrap.appendChild(tooltip);
+  const crosshair = svgEl("line", { y1: padT, y2: H - padB, class: "crosshair" });
+  svg.append(crosshair);
+  const tooltip = el("div", { class: "tooltip", "aria-hidden": "true" });
+  wrap.replaceChildren(svg, tooltip);
 
   function showAt(i) {
     const d = series[i];
-    crosshair.setAttribute("x1", x(i));
-    crosshair.setAttribute("x2", x(i));
+    crosshair.setAttribute("x1", x(i)); crosshair.setAttribute("x2", x(i));
     crosshair.style.opacity = 1;
-
-    tooltip.innerHTML = "";
-    const dateEl = document.createElement("div");
-    dateEl.className = "tooltip-date";
-    dateEl.textContent = d.date;
-    tooltip.appendChild(dateEl);
-
-    [
-      { label: "Agent", value: d.agent_index, color: "var(--series-1)" },
-      { label: "SPY", value: d.spy_index, color: "var(--series-2)" },
-    ].forEach(row => {
-      const r = document.createElement("div");
-      r.className = "tooltip-row";
-      const key = document.createElement("div");
-      key.className = "tooltip-key";
-      key.style.background = row.color;
-      const label = document.createElement("span");
-      label.textContent = row.label;
-      const val = document.createElement("span");
-      val.className = "tooltip-value";
-      val.textContent = row.value.toFixed(2);
-      r.appendChild(key); r.appendChild(label); r.appendChild(val);
-      tooltip.appendChild(r);
-    });
-
+    tooltip.replaceChildren(
+      el("div", { class: "tooltip-date", text: d.date }),
+      ...[["Agent", d.agent_index, "var(--series-agent)"], ["SPY", d.spy_index, "var(--series-spy)"]].map(([name, v, c]) =>
+        el("div", { class: "tooltip-row" },
+          el("span", { class: "tooltip-key", style: "background:" + c }),
+          el("span", { text: name }),
+          el("span", { class: "tooltip-value", text: v.toFixed(2) }))));
     const px = (x(i) / W) * wrap.clientWidth;
-    tooltip.style.left = Math.min(px + 12, wrap.clientWidth - 140) + "px";
+    tooltip.style.left = Math.max(0, Math.min(px + 12, wrap.clientWidth - 150)) + "px";
     tooltip.style.top = "8px";
     tooltip.style.opacity = 1;
   }
-  function hide() {
-    crosshair.style.opacity = 0;
-    tooltip.style.opacity = 0;
-  }
-
-  svg.addEventListener("pointermove", (e) => {
+  svg.addEventListener("pointermove", e => {
     const rect = svg.getBoundingClientRect();
     const relX = ((e.clientX - rect.left) / rect.width) * W;
     let nearest = 0, best = Infinity;
-    series.forEach((_, i) => {
-      const dist = Math.abs(x(i) - relX);
-      if (dist < best) { best = dist; nearest = i; }
-    });
+    series.forEach((_, i) => { const dist = Math.abs(x(i) - relX); if (dist < best) { best = dist; nearest = i; } });
     showAt(nearest);
   });
-  svg.addEventListener("pointerleave", hide);
+  svg.addEventListener("pointerleave", () => { crosshair.style.opacity = 0; tooltip.style.opacity = 0; });
 }
 
-function renderTable(series) {
-  const table = document.getElementById("data-table");
-  const thead = document.createElement("thead");
-  thead.innerHTML = "<tr><th>Date</th><th>Agent equity</th><th>Agent index</th><th>SPY close</th><th>SPY index</th></tr>";
-  table.appendChild(thead);
-  const tbody = document.createElement("tbody");
-  series.forEach(d => {
-    const tr = document.createElement("tr");
-    const cells = [
-      d.date,
-      fmtUsd(d.agent_equity),
-      d.agent_index.toFixed(2),
-      "$" + d.spy_close.toFixed(2),
-      d.spy_index.toFixed(2),
-    ];
-    cells.forEach((c, i) => {
-      const td = document.createElement("td");
-      if (i > 0) td.className = "num";
-      td.textContent = c;
-      tr.appendChild(td);
+function chartTable(series) {
+  const head = ["Date", "Agent equity", "Agent index", "SPY close", "SPY index"];
+  return el("div", { class: "table-wrap" }, el("table", {},
+    el("thead", {}, el("tr", {}, head.map((h, i) => el("th", { class: i ? "" : "left", scope: "col", text: h })))),
+    el("tbody", {}, series.map(d => el("tr", {},
+      el("td", { class: "left", text: d.date }),
+      el("td", { text: fmtUsd(d.agent_equity) }),
+      el("td", { text: d.agent_index.toFixed(2) }),
+      el("td", { text: fmtUsd(d.spy_close) }),
+      el("td", { text: d.spy_index.toFixed(2) }))))));
+}
+
+let redrawChart = null;
+
+function renderChart(target, p) {
+  const series = (p.comparison && p.comparison.series) || [];
+  if (!series.length) { notAvailable(target, "No equity history yet."); return; }
+  const wrap = el("div", { class: "chart-wrap" });
+  const table = chartTable(series);
+  table.classList.add("hidden");
+  const toggle = el("button", { class: "link-button", type: "button", text: "View as table" });
+  toggle.addEventListener("click", () => {
+    const showTable = table.classList.contains("hidden");
+    table.classList.toggle("hidden", !showTable);
+    wrap.classList.toggle("hidden", showTable);
+    toggle.textContent = showTable ? "View as chart" : "View as table";
+  });
+  const legend = el("div", { class: "legend" },
+    [["Agent portfolio", "var(--series-agent)"], ["SPY buy & hold (total return)", "var(--series-spy)"]].map(([name, c]) =>
+      el("span", { class: "legend-item" }, el("span", { class: "legend-swatch", style: "background:" + c }), name)));
+  target.replaceChildren(el("div", { class: "card chart-card" },
+    el("div", { class: "chart-tools" }, legend, toggle), wrap, table));
+  drawChart(wrap, series);
+  redrawChart = () => drawChart(wrap, series);
+}
+
+// ---------- allocation ----------
+function renderAllocation(target, p) {
+  const rows = p.allocation || [];
+  if (p.as_of) document.getElementById("alloc-basis").textContent = "% of invested capital · live";
+  if (!rows.length) { notAvailable(target, "All cash: nothing invested."); return; }
+  const max = Math.max(...rows.map(r => r.pct));
+  const bars = el("div", { class: "bars" }, rows.map(r =>
+    el("div", { class: "bar-row" },
+      el("span", { class: "company", text: r.industry }),
+      el("div", { class: "bar-track", role: "img", "aria-label": r.industry + " " + r.pct.toFixed(1) + "%" },
+        el("div", { class: "bar-fill", style: "width:" + (r.pct / max * 100).toFixed(2) + "%" })),
+      el("span", { class: "bar-pct", text: r.pct.toFixed(1) + "%" }))));
+  const wb = p.weighted_beta || {};
+  const invested = (p.holdings || []).reduce((s, h) => s + h.value, 0);
+  const side = el("div", { class: "card" },
+    el("div", { class: "label", text: "Weighted beta" }),
+    el("div", { class: "big chrome", text: isNum(wb.beta) ? wb.beta.toFixed(2) : "—" }),
+    el("div", { class: "sub", text: "vs. 1.00 S&P 500 · trailing-year daily" }),
+    wb.excluded && wb.excluded.length
+      ? el("div", { class: "sub", text: "Excludes " + wb.excluded.join(", ") + ": no beta yet" }) : null,
+    el("div", { class: "label", style: "margin-top:22px", text: "Invested capital" }),
+    el("div", { class: "big chrome", text: fmtUsd0(invested) }),
+    el("div", { class: "sub", text: (p.holdings || []).length + " positions" }));
+  target.replaceChildren(el("div", { class: "split grid-like" },
+    el("div", { class: "card" }, el("div", { class: "label", text: "By Finnhub industry (not GICS sectors)" }), bars),
+    side));
+}
+
+// ---------- movers ----------
+function renderMovers(target, p) {
+  const m = p.movers || { leaders: [], laggards: [] };
+  document.getElementById("movers-basis").textContent = "By day change % · live";
+  const panel = (title, items) => el("div", { class: "card" },
+    el("div", { class: "mover-head" }, el("span", { class: "label", text: title }), el("span", { class: "label", text: "Day" })),
+    items.length
+      ? items.map(x => el("div", { class: "mover" },
+          el("span", { class: "ticker", text: x.symbol }),
+          el("span", { class: "company", text: x.company, title: x.company }),
+          el("span", { class: "mono " + tone(x.day_change_pct), text: arrow(x.day_change_pct) + fmtPct(x.day_change_pct) })))
+      : el("div", { class: "na", text: "None today." }));
+  target.replaceChildren(el("div", { class: "split even" }, panel("Leaders", m.leaders), panel("Laggards", m.laggards)));
+}
+
+// ---------- holdings ----------
+const HOLDING_COLS = [
+  { key: "symbol", label: "Ticker", left: true, cell: h => el("span", { class: "ticker", text: h.symbol }) },
+  { key: "company", label: "Company", left: true, text: true, cell: h => el("span", { title: h.company, text: h.company }) },
+  { key: "industry", label: "Industry", left: true, text: true, cell: h => h.industry },
+  { key: "price", label: "Price", cell: h => fmtUsd(h.price) },
+  { key: "beta", label: "Beta", cell: h => fmtNum(h.beta) },
+  { key: "qty", label: "Shares", cell: h => fmtQty(h.qty) },
+  { key: "value", label: "Value", cell: h => fmtUsd0(h.value) },
+  { key: "day_change_pct", label: "Day", tone: true, cell: h => arrow(h.day_change_pct) + fmtPct(h.day_change_pct) },
+  { key: "roi_usd", label: "Return $", tone: true, cell: h => fmtUsdSigned(h.roi_usd) },
+  { key: "roi_pct", label: "Return %", tone: true, cell: h => arrow(h.roi_pct) + fmtPct(h.roi_pct) },
+  { key: "weight_pct", label: "Weight", cell: h => fmtPctPlain(h.weight_pct, 2) },
+];
+
+function compareBy(key, dir) {
+  return (a, b) => {
+    const x = a[key], y = b[key];
+    const xn = x === null || x === undefined, yn = y === null || y === undefined;
+    if (xn || yn) return xn === yn ? 0 : xn ? 1 : -1;  // missing values always last
+    const c = typeof x === "string" ? x.localeCompare(y) : x - y;
+    return dir === "asc" ? c : -c;
+  };
+}
+
+function renderHoldings(target, p) {
+  const rows = p.holdings || [];
+  if (!rows.length) { notAvailable(target, "No positions: the account is all cash."); return; }
+  let sort = { key: "weight_pct", dir: "desc" };
+  const tbody = el("tbody");
+  const headers = HOLDING_COLS.map(c => {
+    const btn = el("button", { type: "button" }, c.label, el("span", { class: "arrow", "aria-hidden": "true", text: "↕" }));
+    const th = el("th", { class: c.left ? "left" : "", scope: "col" }, btn);
+    btn.addEventListener("click", () => {
+      // First click on a text column sorts A→Z, on a number column high→low.
+      const first = c.left ? "asc" : "desc";
+      sort = sort.key === c.key ? { key: c.key, dir: sort.dir === "asc" ? "desc" : "asc" } : { key: c.key, dir: first };
+      draw();
     });
-    tbody.appendChild(tr);
+    return { c, th };
   });
-  table.appendChild(tbody);
-
-  document.getElementById("table-toggle").addEventListener("click", () => {
-    const chart = document.getElementById("chart-wrap");
-    const isHidden = table.classList.contains("hidden");
-    table.classList.toggle("hidden", !isHidden);
-    chart.classList.toggle("hidden", isHidden);
-    document.getElementById("table-toggle").textContent = isHidden ? "View as chart" : "View as table";
-  });
-}
-
-function renderHoldings(holdings, account) {
-  const table = document.getElementById("holdings-table");
-  const thead = document.createElement("thead");
-  thead.innerHTML =
-    "<tr><th>Company</th><th>Ticker</th><th class='num'>Price</th><th class='num'>Shares</th>" +
-    "<th class='num'>Value</th><th class='num'>Day change</th><th class='num'>ROI $</th><th class='num'>ROI %</th></tr>";
-  table.appendChild(thead);
-
-  const tbody = document.createElement("tbody");
-  if (holdings.length === 0 && !account) {
-    const tr = document.createElement("tr");
-    const td = document.createElement("td");
-    td.colSpan = 8;
-    td.className = "muted";
-    td.textContent = "No open positions.";
-    tr.appendChild(td);
-    tbody.appendChild(tr);
+  function draw() {
+    headers.forEach(({ c, th }) => {
+      const active = c.key === sort.key;
+      if (active) th.setAttribute("aria-sort", sort.dir === "asc" ? "ascending" : "descending");
+      else th.removeAttribute("aria-sort");
+      th.querySelector(".arrow").textContent = active ? (sort.dir === "asc" ? "↑" : "↓") : "↕";
+    });
+    tbody.replaceChildren(...[...rows].sort(compareBy(sort.key, sort.dir)).map(h => el("tr", {},
+      HOLDING_COLS.map(c => el("td", { class: [c.left ? "left" : "", c.text ? "text" : "", c.tone ? tone(h[c.key]) : ""].join(" ").trim() || null },
+        c.cell(h))))));
   }
+  draw();
+  target.replaceChildren(el("div", { class: "table-wrap" },
+    el("table", {}, el("thead", {}, el("tr", {}, headers.map(x => x.th))), tbody)));
+}
 
-  holdings.forEach(h => {
-    const tr = document.createElement("tr");
-    const cells = [
-      { v: h.company },
-      { v: h.symbol, cls: "ticker" },
-      { v: fmtUsd(h.price), num: true },
-      { v: fmtQty(h.qty), num: true },
-      { v: fmtUsd(h.value), num: true },
-      { v: fmtUsdSigned(h.day_change_usd) + " (" + fmtPct(h.day_change_pct) + ")", num: true, sign: h.day_change_usd },
-      { v: fmtUsdSigned(h.roi_usd), num: true, sign: h.roi_usd },
-      { v: fmtPct(h.roi_pct), num: true, sign: h.roi_pct },
-    ];
-    cells.forEach(c => {
-      const td = document.createElement("td");
-      let cls = c.num ? "num" : (c.cls || "");
-      if (c.sign !== undefined) cls += c.sign >= 0 ? " good" : " bad";
-      if (cls) td.className = cls;
-      td.textContent = c.v;
-      tr.appendChild(td);
-    });
-    tbody.appendChild(tr);
-  });
+// ---------- decision log ----------
+function tradeDetail(t) {
+  // The broker's enum is stored as text, e.g. "OrderStatus.ACCEPTED".
+  const order = (t.order_status || "accepted").replace(/^OrderStatus\./, "").toLowerCase();
+  const status = t.is_valid ? order : "REJECTED: " + (t.rejection_reason || "no reason recorded");
+  return el("div", { class: "trade" },
+    el("div", { class: "trade-line" },
+      el("span", { class: "ticker", text: t.symbol }), "  ",
+      t.side.toUpperCase() + " " + fmtUsd0(t.notional_usd) + " · ",
+      el("span", { class: t.is_valid ? "" : "down", text: status })),
+    el("div", { class: "trade-why", text: t.reasoning || "No reasoning recorded." }));
+}
 
-  // Cash sits in the same table so the total reconciles to account equity.
-  if (account) {
-    const tr = document.createElement("tr");
-    [
-      { v: "Cash (uninvested)", cls: "muted" },
-      { v: "—", cls: "muted" },
-      { v: "—", num: true },
-      { v: "—", num: true },
-      { v: fmtUsd(account.cash), num: true },
-      { v: "—", num: true },
-      { v: "—", num: true },
-      { v: "—", num: true },
-    ].forEach(c => {
-      const td = document.createElement("td");
-      const cls = c.num ? "num" : (c.cls || "");
-      if (cls) td.className = cls;
-      td.textContent = c.v;
-      tr.appendChild(td);
-    });
-    tbody.appendChild(tr);
+function renderLog(target, p) {
+  const cycles = p.decisions || [];
+  if (!cycles.length) { notAvailable(target, "No decision cycles logged yet."); return; }
+  const rows = [];
+  for (const c of cycles) {
+    const pillClass = { BUY: "buy", SELL: "sell", "BUY+SELL": "buy", REJECTED: "rejected" }[c.tag] || "";
+    const detail = c.trades.length
+      ? el("div", { class: "log-detail", hidden: true }, c.trades.map(tradeDetail))
+      : null;
+    const row = el("button", { class: "log-row", type: "button", "aria-expanded": detail ? "false" : null,
+                               disabled: !detail },
+      el("span", { class: "when", text: c.timestamp }),
+      el("span", { class: "pill " + pillClass, text: c.tag }),
+      el("span", { class: "summary", text: c.summary, title: c.summary }),
+      el("span", { class: "eq", text: fmtUsd0(c.equity) }));
+    if (detail) {
+      row.addEventListener("click", () => {
+        detail.hidden = !detail.hidden;
+        row.setAttribute("aria-expanded", String(!detail.hidden));
+      });
+    }
+    rows.push(row);
+    if (detail) rows.push(detail);
   }
-  table.appendChild(tbody);
-
-  if (holdings.length === 0 && !account) return;
-
-  const total = holdings.reduce(
-    (a, h) => ({
-      value: a.value + h.value,
-      day: a.day + h.day_change_usd,
-      roi: a.roi + h.roi_usd,
-    }),
-    { value: 0, day: 0, roi: 0 }
-  );
-  if (account) total.value += account.cash;
-
-  const tfoot = document.createElement("tfoot");
-  const tr = document.createElement("tr");
-  const cells = [
-    { v: account ? "Total equity" : "Total" },
-    { v: "" },
-    { v: "" },
-    { v: "" },
-    { v: fmtUsd(total.value), num: true },
-    { v: fmtUsdSigned(total.day), num: true, sign: total.day },
-    { v: fmtUsdSigned(total.roi), num: true, sign: total.roi },
-    { v: "" },
-  ];
-  cells.forEach(c => {
-    const td = document.createElement("td");
-    let cls = c.num ? "num" : "";
-    if (c.sign !== undefined) cls += c.sign >= 0 ? " good" : " bad";
-    if (cls) td.className = cls;
-    td.style.fontWeight = "600";
-    td.textContent = c.v;
-    tr.appendChild(td);
-  });
-  tfoot.appendChild(tr);
-  table.appendChild(tfoot);
+  target.replaceChildren(el("div", { class: "log", tabindex: "0", "aria-label": "Decision log, scrollable" },
+    el("div", { class: "log-head" },
+      el("span", { text: "Cycle (ET)" }), el("span", { class: "tag", text: "Action" }),
+      el("span", { text: "Trades" }), el("span", { class: "eq", text: "Equity" })),
+    rows));
 }
 
-// Unsigned percent — fmtPct prefixes "+" for gains, which reads oddly on a
-// turnover or rejection rate where there is no good or bad direction.
-function fmtRate(v, digits) {
-  return v === null || v === undefined ? "—" : v.toFixed(digits === undefined ? 1 : digits) + "%";
-}
+// ---------- behaviour ----------
+// Unsigned percent: a turnover or rejection rate has no good or bad direction.
+function fmtRate(v, d = 1) { return isNum(v) ? v.toFixed(d) + "%" : "—"; }
 
-function renderBehavioral(b) {
-  const card = document.getElementById("behavioral-card");
-  if (!b) { card.remove(); return; }
-
+function renderBehaviour(target, p) {
+  const b = p.behavioral;
+  if (!b) { notAvailable(target, "Behaviour metrics were not available for this render."); return; }
   const t = b.turnover, r = b.rejection, c = b.consistency;
-
-  const tiles = [
-    b.annualized_return_pct === null
-      ? { label: "Annualised return — needs " + b.annualized_min_days + "+ trading days", value: "—", cls: "" }
-      : { label: "Annualised return", value: fmtPct(b.annualized_return_pct),
-          cls: b.annualized_return_pct >= 0 ? "good" : "bad" },
-    { label: "Turnover (" + t.period_days + "d, " + t.definition + ")", value: fmtRate(t.turnover_pct), cls: "" },
-    { label: "Proposals rejected by guardrails",
-      value: r.total_proposed === 0 ? "—" : r.rejected + " / " + r.total_proposed + " (" + fmtRate(r.rejected_pct) + ")",
-      cls: r.rejected > 0 ? "bad" : "" },
-    { label: "Verdict flip rate", value: fmtRate(c.verdict_flip_pct),
-      cls: "" },
+  const cards = [
+    card({ label: "Turnover", value: fmtRate(t.turnover_pct),
+           subs: [t.period_days + " days · " + t.definition] }),
+    card({ label: "Rejected by guardrails",
+           value: r.total_proposed === 0 ? "—" : r.rejected + " / " + r.total_proposed,
+           valueClass: r.rejected > 0 ? "down" : "chrome",
+           subs: [r.total_proposed === 0 ? "No proposals yet" : fmtRate(r.rejected_pct) + " of proposals"] }),
+    card({ label: "Verdict flip rate", value: fmtRate(c.verdict_flip_pct),
+           subs: [c.verdict_flips + " flips in " + c.verdict_comparisons + " review pairs"] }),
+    card({ label: "Says vs. does", value: fmtRate(c.unmatched_action_pct),
+           subs: [c.unmatched_action_verdicts + " of " + c.action_verdicts + " trim/exit verdicts unmatched"] }),
   ];
-
-  const row = document.getElementById("behavioral-row");
-  tiles.forEach(x => {
-    const el = document.createElement("div");
-    el.className = "stat-tile";
-    const label = document.createElement("div");
-    label.className = "stat-label";
-    label.textContent = x.label;
-    const value = document.createElement("div");
-    value.className = "stat-value" + (x.cls ? " " + x.cls : "");
-    value.textContent = x.value;
-    el.appendChild(label); el.appendChild(value); row.appendChild(el);
-  });
-
   const verdicts = Object.keys(c.verdict_counts).length
-    ? Object.entries(c.verdict_counts).map(([k, v]) => k + " " + v).join(", ")
-    : "none yet";
+    ? Object.entries(c.verdict_counts).map(([k, v]) => k + " " + v).join(", ") : "none yet";
   const reasons = r.by_reason.length
     ? r.by_reason.map(x => (x.reason || "unspecified") + " (" + x.count + ")").join(", ")
-    : "none — no proposal has ever been rejected";
+    : "none: no proposal has ever been rejected";
   const triggers = c.exit_triggers.length
-    ? c.exit_triggers.map(x => x.trigger + " (" + x.count + ")").join(", ")
-    : "none — no thesis closed yet";
+    ? c.exit_triggers.map(x => x.trigger + " (" + x.count + ")").join(", ") : "none: no thesis closed yet";
   const holding = c.median_holding_days === null
-    ? "—  (no closed positions yet)"
+    ? "— (no closed positions yet)"
     : c.median_holding_days.toFixed(0) + "d median, " + c.mean_holding_days.toFixed(1) + "d mean";
-
-  const rows = [
+  const notes = [
     ["Gross traded", fmtUsd0(t.gross_traded_usd) + " over " + t.executed_trades + " executed trades",
      "Buys " + fmtUsd0(t.buy_usd) + ", sells " + fmtUsd0(t.sell_usd) + ", against average net assets of " + fmtUsd0(t.avg_portfolio_usd) + "."],
     ["Two-way turnover", fmtRate(t.two_way_turnover_pct),
-     "(buys + sells) / 2 / average net assets — how busy it has been. Inflated early on because the opening balance had to be deployed."],
-    ["Annualised turnover",
-     t.annualized_turnover_pct === null ? "—" : fmtRate(t.annualized_turnover_pct),
+     "(buys + sells) / 2 / average net assets: how busy it has been. Inflated early on because the opening balance had to be deployed."],
+    ["Annualised turnover", t.annualized_turnover_pct === null ? "—" : fmtRate(t.annualized_turnover_pct),
      t.annualized_turnover_pct === null
        ? "Needs " + t.annualized_min_days + "+ calendar days; " + t.period_days + " so far."
        : "Observed turnover scaled to a full year."],
     ["Rejection reasons", reasons,
-     "A 0% rate means Claude's proposals have never violated a guardrail — not that the guardrails are inactive."],
-    ["Position reviews", c.reviews_total + " across " + c.symbols_reviewed + " symbols",
-     "Verdicts: " + verdicts + "."],
+     "A 0% rate means the proposals have never violated a guardrail, not that the guardrails are inactive."],
+    ["Position reviews", c.reviews_total + " across " + c.symbols_reviewed + " symbols", "Verdicts: " + verdicts + "."],
     ["Verdict stability", c.verdict_flips + " flips in " + c.verdict_comparisons + " consecutive-review pairs",
      "A flip is a verdict differing from that symbol's previous review. Compares the label only, so a 'hold' whose reasoning reversed still reads as stable."],
-    ["Says vs. does", c.unmatched_action_verdicts + " of " + c.action_verdicts + " trim/exit verdicts unmatched (" + fmtRate(c.unmatched_action_pct) + ")",
-     "A trim or exit verdict with no executed sell for that symbol in the same cycle — the agent contradicting itself within one response."],
+    ["Says vs. does", c.unmatched_action_verdicts + " of " + c.action_verdicts + " trim/exit verdicts unmatched",
+     "A trim or exit verdict with no executed sell for that symbol in the same cycle: the agent contradicting itself within one response."],
     ["Holding period", holding, "Across " + c.closed_theses + " closed theses. Exit triggers: " + triggers + "."],
   ];
-
-  const table = document.getElementById("behavioral-table");
-  const thead = document.createElement("thead");
-  thead.innerHTML = "<tr><th>Metric</th><th>Value</th><th>Note</th></tr>";
-  table.appendChild(thead);
-  const tbody = document.createElement("tbody");
-  rows.forEach(([k, v, note]) => {
-    const tr = document.createElement("tr");
-    [k, v, note].forEach((cell, i) => {
-      const td = document.createElement("td");
-      td.textContent = cell;
-      if (i === 2) td.className = "muted";
-      tr.appendChild(td);
-    });
-    tbody.appendChild(tr);
-  });
-  table.appendChild(tbody);
+  target.replaceChildren(
+    el("div", { class: "grid" }, cards),
+    el("div", { class: "table-wrap notes" }, el("table", {},
+      el("thead", {}, el("tr", {}, ["Metric", "Value", "Note"].map(h => el("th", { class: "left", scope: "col", text: h })))),
+      el("tbody", {}, notes.map(([k, v, n]) => el("tr", {},
+        el("td", { class: "left text", text: k }), el("td", { class: "left", text: v }), el("td", { class: "note", text: n })))))));
 }
 
-function renderDecisionLog(decisions, mode) {
-  const table = document.getElementById("decision-table");
-  const thead = document.createElement("thead");
-  thead.innerHTML = "<tr><th>Cycle</th><th>Timestamp (UTC)</th><th>Symbol</th><th>Side</th><th>Notional</th><th>Status</th></tr>";
-  table.appendChild(thead);
-  const tbody = document.createElement("tbody");
-
-  if (decisions.length === 0) {
-    const tr = document.createElement("tr");
-    const td = document.createElement("td");
-    td.colSpan = 6;
-    td.className = "muted";
-    td.textContent = "No decision cycles logged yet.";
-    tr.appendChild(td);
-    tbody.appendChild(tr);
-  }
-
-  decisions.forEach(cycle => {
-    if (cycle.trades.length === 0) {
-      const tr = document.createElement("tr");
-      const cellVals = [String(cycle.id), cycle.timestamp, "—", "—", "—", "no trades proposed"];
-      cellVals.forEach((v, i) => {
-        const td = document.createElement("td");
-        if (i === 5) td.className = "muted";
-        td.textContent = v;
-        tr.appendChild(td);
-      });
-      tbody.appendChild(tr);
-      return;
-    }
-    cycle.trades.forEach((t, idx) => {
-      const tr = document.createElement("tr");
-      const rowCells = [
-        idx === 0 ? String(cycle.id) : "",
-        idx === 0 ? cycle.timestamp : "",
-        t.symbol,
-        t.side,
-        fmtUsd(t.notional_usd),
-      ];
-      rowCells.forEach(v => {
-        const td = document.createElement("td");
-        td.textContent = v;
-        tr.appendChild(td);
-      });
-      const statusTd = document.createElement("td");
-      const pill = document.createElement("span");
-      if (t.is_valid) {
-        pill.className = "pill valid";
-        pill.textContent = t.order_status || "accepted";
-      } else {
-        pill.className = "pill rejected";
-        pill.textContent = t.rejection_reason || "rejected";
-      }
-      statusTd.appendChild(pill);
-      tr.appendChild(statusTd);
-      tbody.appendChild(tr);
-    });
-  });
-  table.appendChild(tbody);
+// ---------- footer ----------
+function renderFooter(target, p) {
+  target.replaceChildren(
+    el("p", { text: "SPY is total return: closes are dividend- and split-adjusted, so earlier closes read slightly below the quoted price." }),
+    el("p", { text: "The chart pairs agent equity and SPY by trading-day sequence; the risk grid joins them on date, as the agent's own scorecard does." }),
+    el("p", { text: "Value, cash, day P&L, holdings and movers are live when the page is generated. Per-position day change can differ slightly from the account-level Day P&L, which is measured against yesterday's closing equity and includes cash and any positions opened or closed today." }),
+    el("p", { text: "Generated " + p.generated_at + " · regenerate with python dashboard.py" }));
 }
 
-function renderLastRun(lastRun) {
-  const el = document.getElementById("last-run");
-  if (!lastRun) {
-    el.classList.add("stale");
-    el.textContent = "No successful cycle logged yet";
-    return;
-  }
-  el.classList.toggle("stale", !!lastRun.stale);
-  el.textContent = "Last successful cycle: " + lastRun.timestamp;
-}
-
-renderLastRun(DATA.last_run);
-renderStats(DATA.comparison, DATA.account);
-renderHoldings(DATA.holdings, DATA.account);
-renderLegend();
-renderChart(DATA.comparison.series);
-renderTable(DATA.comparison.series);
-renderBehavioral(DATA.behavioral);
-renderDecisionLog(DATA.decisions, DATA.mode);
-
-document.getElementById("subtitle").textContent =
-  `${DATA.mode} account · ${DATA.comparison.series.length} trading day(s) tracked · generated ${GENERATED_AT}`;
-document.getElementById("footer").textContent =
-  "Regenerate with: python dashboard.py";
+setupTheme();
+renderHeader(PAGE);
+safely("summary", t => renderSummary(t, PAGE));
+safely("risk", t => renderRisk(t, PAGE));
+safely("chart", t => renderChart(t, PAGE));
+safely("allocation", t => renderAllocation(t, PAGE));
+safely("movers", t => renderMovers(t, PAGE));
+safely("holdings", t => renderHoldings(t, PAGE));
+safely("log", t => renderLog(t, PAGE));
+safely("behaviour", t => renderBehaviour(t, PAGE));
+safely("footer", t => renderFooter(t, PAGE));
 </script>
+</body>
+</html>

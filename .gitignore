@@ -7,3 +7,4 @@ logs/
 *.db.bak-*
 tests/fixtures/
 cache/
+.superpowers/

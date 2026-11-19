@@ -203,19 +203,21 @@ tbody tr:nth-child(even) td { background: var(--zebra); }
 
 /* Decision log */
 .log { max-height: 420px; overflow-y: auto; border: 1px solid var(--line); background: var(--card); box-shadow: inset 0 1px 0 var(--sheen); }
-.log-head, .log-row { display: grid; grid-template-columns: 150px 92px minmax(0, 1fr) 110px; gap: 14px; align-items: center; padding: 10px 16px; }
+.log-head, .log-row { display: grid; grid-template-columns: 172px 92px minmax(0, 1fr) 110px; gap: 14px; align-items: center; padding: 10px 16px; }
 .log-head { position: sticky; top: 0; z-index: 1; background: var(--th); color: var(--th-ink); font: 500 10.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55); }
 .log-row { width: 100%; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .log-row:nth-of-type(even) { background: var(--zebra); }
+.log-row:disabled { cursor: default; }
+.log-row:not(:disabled):hover { background: var(--track); }
 .log-row:focus-visible { outline: 2px solid var(--series-spy); outline-offset: -2px; }
-.log-row .when, .log-row .eq { font: 12px var(--mono); }
+.log-row .when, .log-row .eq { font: 12px var(--mono); white-space: nowrap; }
 .log-row .eq { text-align: right; }
 .log-row .summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pill { justify-self: start; font: 600 10px var(--mono); letter-spacing: 0.08em; padding: 2px 7px; border-radius: 2px; background: var(--track); color: var(--ink); }
 .pill.buy { color: var(--up); }
 .pill.sell { color: var(--ink); }
 .pill.rejected { color: var(--down); }
-.log-detail { padding: 4px 16px 14px 180px; background: var(--card-flat); border-top: 1px dashed var(--line); }
+.log-detail { padding: 4px 16px 14px 202px; background: var(--card-flat); border-top: 1px dashed var(--line); }
 .trade { padding: 10px 0; border-top: 1px solid var(--line); }
 .trade:first-child { border-top: 0; }
 .trade-line { font: 12px var(--mono); }
@@ -232,7 +234,7 @@ footer p + p { margin-top: 6px; }
 @media (max-width: 900px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .split, .split.even { grid-template-columns: minmax(0, 1fr); }
-  .log-head, .log-row { grid-template-columns: 112px 84px minmax(0, 1fr); }
+  .log-head, .log-row { grid-template-columns: 172px 84px minmax(0, 1fr); }
   .log-head .eq, .log-row .eq { display: none; }
   .log-detail { padding-left: 16px; }
 }
@@ -241,7 +243,8 @@ footer p + p { margin-top: 6px; }
   .card { padding: 18px; }
   .bar-row { grid-template-columns: minmax(0, 1fr) 56px; }
   .bar-row .bar-track { grid-column: 1 / -1; grid-row: 2; }
-  .log-head, .log-row { grid-template-columns: 84px minmax(0, 1fr); }
+  .log-head, .log-row { grid-template-columns: 150px minmax(0, 1fr); }
+  .log-row .when { white-space: normal; }
   .log-head .tag, .log-row .pill { display: none; }
 }
 </style>
@@ -704,6 +707,115 @@ function renderHoldings(target, p) {
     el("table", {}, el("thead", {}, el("tr", {}, headers.map(x => x.th))), tbody)));
 }
 
+// ---------- decision log ----------
+function tradeDetail(t) {
+  // The broker's enum is stored as text, e.g. "OrderStatus.ACCEPTED".
+  const order = (t.order_status || "accepted").replace(/^OrderStatus\./, "").toLowerCase();
+  const status = t.is_valid ? order : "REJECTED: " + (t.rejection_reason || "no reason recorded");
+  return el("div", { class: "trade" },
+    el("div", { class: "trade-line" },
+      el("span", { class: "ticker", text: t.symbol }), "  ",
+      t.side.toUpperCase() + " " + fmtUsd0(t.notional_usd) + " · ",
+      el("span", { class: t.is_valid ? "" : "down", text: status })),
+    el("div", { class: "trade-why", text: t.reasoning || "No reasoning recorded." }));
+}
+
+function renderLog(target, p) {
+  const cycles = p.decisions || [];
+  if (!cycles.length) { notAvailable(target, "No decision cycles logged yet."); return; }
+  const rows = [];
+  for (const c of cycles) {
+    const pillClass = { BUY: "buy", SELL: "sell", "BUY+SELL": "buy", REJECTED: "rejected" }[c.tag] || "";
+    const detail = c.trades.length
+      ? el("div", { class: "log-detail", hidden: true }, c.trades.map(tradeDetail))
+      : null;
+    const row = el("button", { class: "log-row", type: "button", "aria-expanded": detail ? "false" : null,
+                               disabled: !detail },
+      el("span", { class: "when", text: c.timestamp }),
+      el("span", { class: "pill " + pillClass, text: c.tag }),
+      el("span", { class: "summary", text: c.summary, title: c.summary }),
+      el("span", { class: "eq", text: fmtUsd0(c.equity) }));
+    if (detail) {
+      row.addEventListener("click", () => {
+        detail.hidden = !detail.hidden;
+        row.setAttribute("aria-expanded", String(!detail.hidden));
+      });
+    }
+    rows.push(row);
+    if (detail) rows.push(detail);
+  }
+  target.replaceChildren(el("div", { class: "log", tabindex: "0", "aria-label": "Decision log, scrollable" },
+    el("div", { class: "log-head" },
+      el("span", { text: "Cycle (ET)" }), el("span", { class: "tag", text: "Action" }),
+      el("span", { text: "Trades" }), el("span", { class: "eq", text: "Equity" })),
+    rows));
+}
+
+// ---------- behaviour ----------
+// Unsigned percent: a turnover or rejection rate has no good or bad direction.
+function fmtRate(v, d = 1) { return isNum(v) ? v.toFixed(d) + "%" : "—"; }
+
+function renderBehaviour(target, p) {
+  const b = p.behavioral;
+  if (!b) { notAvailable(target, "Behaviour metrics were not available for this render."); return; }
+  const t = b.turnover, r = b.rejection, c = b.consistency;
+  const cards = [
+    card({ label: "Turnover", value: fmtRate(t.turnover_pct),
+           subs: [t.period_days + " days · " + t.definition] }),
+    card({ label: "Rejected by guardrails",
+           value: r.total_proposed === 0 ? "—" : r.rejected + " / " + r.total_proposed,
+           valueClass: r.rejected > 0 ? "down" : "chrome",
+           subs: [r.total_proposed === 0 ? "No proposals yet" : fmtRate(r.rejected_pct) + " of proposals"] }),
+    card({ label: "Verdict flip rate", value: fmtRate(c.verdict_flip_pct),
+           subs: [c.verdict_flips + " flips in " + c.verdict_comparisons + " review pairs"] }),
+    card({ label: "Says vs. does", value: fmtRate(c.unmatched_action_pct),
+           subs: [c.unmatched_action_verdicts + " of " + c.action_verdicts + " trim/exit verdicts unmatched"] }),
+  ];
+  const verdicts = Object.keys(c.verdict_counts).length
+    ? Object.entries(c.verdict_counts).map(([k, v]) => k + " " + v).join(", ") : "none yet";
+  const reasons = r.by_reason.length
+    ? r.by_reason.map(x => (x.reason || "unspecified") + " (" + x.count + ")").join(", ")
+    : "none: no proposal has ever been rejected";
+  const triggers = c.exit_triggers.length
+    ? c.exit_triggers.map(x => x.trigger + " (" + x.count + ")").join(", ") : "none: no thesis closed yet";
+  const holding = c.median_holding_days === null
+    ? "— (no closed positions yet)"
+    : c.median_holding_days.toFixed(0) + "d median, " + c.mean_holding_days.toFixed(1) + "d mean";
+  const notes = [
+    ["Gross traded", fmtUsd0(t.gross_traded_usd) + " over " + t.executed_trades + " executed trades",
+     "Buys " + fmtUsd0(t.buy_usd) + ", sells " + fmtUsd0(t.sell_usd) + ", against average net assets of " + fmtUsd0(t.avg_portfolio_usd) + "."],
+    ["Two-way turnover", fmtRate(t.two_way_turnover_pct),
+     "(buys + sells) / 2 / average net assets: how busy it has been. Inflated early on because the opening balance had to be deployed."],
+    ["Annualised turnover", t.annualized_turnover_pct === null ? "—" : fmtRate(t.annualized_turnover_pct),
+     t.annualized_turnover_pct === null
+       ? "Needs " + t.annualized_min_days + "+ calendar days; " + t.period_days + " so far."
+       : "Observed turnover scaled to a full year."],
+    ["Rejection reasons", reasons,
+     "A 0% rate means the proposals have never violated a guardrail, not that the guardrails are inactive."],
+    ["Position reviews", c.reviews_total + " across " + c.symbols_reviewed + " symbols", "Verdicts: " + verdicts + "."],
+    ["Verdict stability", c.verdict_flips + " flips in " + c.verdict_comparisons + " consecutive-review pairs",
+     "A flip is a verdict differing from that symbol's previous review. Compares the label only, so a 'hold' whose reasoning reversed still reads as stable."],
+    ["Says vs. does", c.unmatched_action_verdicts + " of " + c.action_verdicts + " trim/exit verdicts unmatched",
+     "A trim or exit verdict with no executed sell for that symbol in the same cycle: the agent contradicting itself within one response."],
+    ["Holding period", holding, "Across " + c.closed_theses + " closed theses. Exit triggers: " + triggers + "."],
+  ];
+  target.replaceChildren(
+    el("div", { class: "grid" }, cards),
+    el("div", { class: "table-wrap notes" }, el("table", {},
+      el("thead", {}, el("tr", {}, ["Metric", "Value", "Note"].map(h => el("th", { class: "left", scope: "col", text: h })))),
+      el("tbody", {}, notes.map(([k, v, n]) => el("tr", {},
+        el("td", { class: "left text", text: k }), el("td", { class: "left", text: v }), el("td", { class: "note", text: n })))))));
+}
+
+// ---------- footer ----------
+function renderFooter(target, p) {
+  target.replaceChildren(
+    el("p", { text: "SPY is total return: closes are dividend- and split-adjusted, so earlier closes read slightly below the quoted price." }),
+    el("p", { text: "The chart pairs agent equity and SPY by trading-day sequence; the risk grid joins them on date, as the agent's own scorecard does." }),
+    el("p", { text: "Value, cash, day P&L, holdings and movers are live when the page is generated. Per-position day change can differ slightly from the account-level Day P&L, which is measured against yesterday's closing equity and includes cash and any positions opened or closed today." }),
+    el("p", { text: "Generated " + p.generated_at + " · regenerate with python dashboard.py" }));
+}
+
 setupTheme();
 renderHeader(PAGE);
 safely("summary", t => renderSummary(t, PAGE));
@@ -712,6 +824,9 @@ safely("chart", t => renderChart(t, PAGE));
 safely("allocation", t => renderAllocation(t, PAGE));
 safely("movers", t => renderMovers(t, PAGE));
 safely("holdings", t => renderHoldings(t, PAGE));
+safely("log", t => renderLog(t, PAGE));
+safely("behaviour", t => renderBehaviour(t, PAGE));
+safely("footer", t => renderFooter(t, PAGE));
 </script>
 </body>
 </html>
