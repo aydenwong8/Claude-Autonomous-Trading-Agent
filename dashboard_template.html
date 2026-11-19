@@ -486,12 +486,126 @@ function renderRisk(target, p) {
   target.replaceChildren(...cards.filter(Boolean));
 }
 
+// ---------- chart ----------
+const SVG_NS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs, text) {
+  const n = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+function drawChart(wrap, series) {
+  const W = 900, H = 320, padL = 46, padR = 54, padT = 16, padB = 30;
+  const innerW = W - padL - padR, innerH = H - padT - padB;
+  const agentVals = series.map(d => d.agent_index);
+  const spyVals = series.map(d => d.spy_index);
+  const all = agentVals.concat(spyVals);
+  const lo = Math.min(...all), hi = Math.max(...all);
+  const pad = Math.max((hi - lo) * 0.15, 0.5);
+  const yMin = lo - pad, yMax = hi + pad;
+  const x = i => padL + (series.length === 1 ? innerW / 2 : (i / (series.length - 1)) * innerW);
+  const y = v => padT + innerH - ((v - yMin) / (yMax - yMin)) * innerH;
+
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": "Line chart of the agent portfolio and SPY buy-and-hold, both indexed to 100 at inception" });
+  for (let s = 0; s <= 4; s++) {
+    const v = yMin + (s / 4) * (yMax - yMin);
+    svg.append(svgEl("line", { x1: padL, x2: W - padR, y1: y(v), y2: y(v), class: "gridline" }));
+    svg.append(svgEl("text", { x: 4, y: y(v) + 4, class: "axis-label" }, v.toFixed(1)));
+  }
+  const path = vals => vals.map((v, i) => `${i ? "L" : "M"} ${x(i).toFixed(2)} ${y(v).toFixed(2)}`).join(" ");
+  // SPY first so the agent line, the one that matters, draws on top.
+  const lines = [
+    { vals: spyVals, color: "var(--series-spy)", width: 1.5 },
+    { vals: agentVals, color: "var(--series-agent)", width: 2.5 },
+  ];
+  for (const l of lines) {
+    svg.append(svgEl("path", { d: path(l.vals), class: "series-line", stroke: l.color, "stroke-width": l.width }));
+  }
+  // End dots + direct labels; nudge apart when the two endings nearly touch.
+  const last = series.length - 1;
+  let ya = y(agentVals[last]), ys = y(spyVals[last]);
+  if (Math.abs(ya - ys) < 14) { const mid = (ya + ys) / 2, up = ya <= ys ? -7 : 7; ya = mid + up; ys = mid - up; }
+  for (const [vals, color, ly] of [[agentVals, "var(--series-agent)", ya], [spyVals, "var(--series-spy)", ys]]) {
+    svg.append(svgEl("circle", { cx: x(last), cy: y(vals[last]), r: 3.5, fill: color }));
+    svg.append(svgEl("text", { x: x(last) + 8, y: ly + 4, class: "direct-label", fill: color }, vals[last].toFixed(1)));
+  }
+  [0, last].forEach(i => svg.append(svgEl("text",
+    { x: x(i), y: H - 8, class: "axis-label", "text-anchor": i === 0 ? "start" : "end" }, series[i].date)));
+
+  const crosshair = svgEl("line", { y1: padT, y2: H - padB, class: "crosshair" });
+  svg.append(crosshair);
+  const tooltip = el("div", { class: "tooltip", "aria-hidden": "true" });
+  wrap.replaceChildren(svg, tooltip);
+
+  function showAt(i) {
+    const d = series[i];
+    crosshair.setAttribute("x1", x(i)); crosshair.setAttribute("x2", x(i));
+    crosshair.style.opacity = 1;
+    tooltip.replaceChildren(
+      el("div", { class: "tooltip-date", text: d.date }),
+      ...[["Agent", d.agent_index, "var(--series-agent)"], ["SPY", d.spy_index, "var(--series-spy)"]].map(([name, v, c]) =>
+        el("div", { class: "tooltip-row" },
+          el("span", { class: "tooltip-key", style: "background:" + c }),
+          el("span", { text: name }),
+          el("span", { class: "tooltip-value", text: v.toFixed(2) }))));
+    const px = (x(i) / W) * wrap.clientWidth;
+    tooltip.style.left = Math.max(0, Math.min(px + 12, wrap.clientWidth - 150)) + "px";
+    tooltip.style.top = "8px";
+    tooltip.style.opacity = 1;
+  }
+  svg.addEventListener("pointermove", e => {
+    const rect = svg.getBoundingClientRect();
+    const relX = ((e.clientX - rect.left) / rect.width) * W;
+    let nearest = 0, best = Infinity;
+    series.forEach((_, i) => { const dist = Math.abs(x(i) - relX); if (dist < best) { best = dist; nearest = i; } });
+    showAt(nearest);
+  });
+  svg.addEventListener("pointerleave", () => { crosshair.style.opacity = 0; tooltip.style.opacity = 0; });
+}
+
+function chartTable(series) {
+  const head = ["Date", "Agent equity", "Agent index", "SPY close", "SPY index"];
+  return el("div", { class: "table-wrap" }, el("table", {},
+    el("thead", {}, el("tr", {}, head.map((h, i) => el("th", { class: i ? "" : "left", scope: "col", text: h })))),
+    el("tbody", {}, series.map(d => el("tr", {},
+      el("td", { class: "left", text: d.date }),
+      el("td", { text: fmtUsd(d.agent_equity) }),
+      el("td", { text: d.agent_index.toFixed(2) }),
+      el("td", { text: fmtUsd(d.spy_close) }),
+      el("td", { text: d.spy_index.toFixed(2) }))))));
+}
+
 let redrawChart = null;
+
+function renderChart(target, p) {
+  const series = (p.comparison && p.comparison.series) || [];
+  if (!series.length) { notAvailable(target, "No equity history yet."); return; }
+  const wrap = el("div", { class: "chart-wrap" });
+  const table = chartTable(series);
+  table.classList.add("hidden");
+  const toggle = el("button", { class: "link-button", type: "button", text: "View as table" });
+  toggle.addEventListener("click", () => {
+    const showTable = table.classList.contains("hidden");
+    table.classList.toggle("hidden", !showTable);
+    wrap.classList.toggle("hidden", showTable);
+    toggle.textContent = showTable ? "View as chart" : "View as table";
+  });
+  const legend = el("div", { class: "legend" },
+    [["Agent portfolio", "var(--series-agent)"], ["SPY buy & hold (total return)", "var(--series-spy)"]].map(([name, c]) =>
+      el("span", { class: "legend-item" }, el("span", { class: "legend-swatch", style: "background:" + c }), name)));
+  target.replaceChildren(el("div", { class: "card chart-card" },
+    el("div", { class: "chart-tools" }, legend, toggle), wrap, table));
+  drawChart(wrap, series);
+  redrawChart = () => drawChart(wrap, series);
+}
 
 setupTheme();
 renderHeader(PAGE);
 safely("summary", t => renderSummary(t, PAGE));
 safely("risk", t => renderRisk(t, PAGE));
+safely("chart", t => renderChart(t, PAGE));
 </script>
 </body>
 </html>
