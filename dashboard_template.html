@@ -169,7 +169,8 @@ h2 { font: 700 clamp(22px, 3vw, 28px)/1.15 var(--serif); }
 .hidden { display: none !important; }
 
 /* Allocation */
-.split { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+.split { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); padding: 1px 0 0 1px; }
+.split.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .bars { display: grid; gap: 10px; margin-top: 14px; }
 .bar-row { display: grid; grid-template-columns: minmax(90px, 200px) minmax(0, 1fr) 64px; gap: 14px; align-items: center; font-size: 13px; }
 .bar-track { height: 8px; background: var(--track); border-radius: 1px; overflow: hidden; }
@@ -188,7 +189,7 @@ h2 { font: 700 clamp(22px, 3vw, 28px)/1.15 var(--serif); }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th {
   font: 500 10.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap;
-  text-align: right; padding: 11px 14px; color: var(--th-ink); background: var(--th);
+  text-align: right; padding: 11px 12px; color: var(--th-ink); background: var(--th);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 th.left, td.left { text-align: left; }
@@ -196,8 +197,8 @@ th button { all: unset; cursor: pointer; display: inline-flex; gap: 6px; align-i
 th button:focus-visible { outline: 2px solid var(--series-spy); outline-offset: 2px; }
 th .arrow { opacity: 0.45; }
 th[aria-sort] .arrow { opacity: 1; }
-td { padding: 10px 14px; text-align: right; font-family: var(--mono); border-top: 1px solid var(--line); white-space: nowrap; }
-td.text { font-family: var(--sans); }
+td { padding: 10px 12px; text-align: right; font-family: var(--mono); border-top: 1px solid var(--line); white-space: nowrap; }
+td.text { font-family: var(--sans); max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
 tbody tr:nth-child(even) td { background: var(--zebra); }
 
 /* Decision log */
@@ -230,7 +231,7 @@ footer p + p { margin-top: 6px; }
 
 @media (max-width: 900px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .split { grid-template-columns: minmax(0, 1fr); }
+  .split, .split.even { grid-template-columns: minmax(0, 1fr); }
   .log-head, .log-row { grid-template-columns: 112px 84px minmax(0, 1fr); }
   .log-head .eq, .log-row .eq { display: none; }
   .log-detail { padding-left: 16px; }
@@ -312,7 +313,9 @@ footer p + p { margin-top: 6px; }
 const MINUS = "−";
 const isNum = v => typeof v === "number" && Number.isFinite(v);
 const signed = (v, s) => (v > 0 ? "+" : v < 0 ? MINUS : "") + s;
-function fmtPct(v, d = 2) { return isNum(v) ? signed(v, Math.abs(v).toFixed(d) + "%") : "—"; }
+// Sign follows the value as displayed, so a tiny loss never reads "−0.00%".
+const shownAs = (v, d) => Number(v.toFixed(d));
+function fmtPct(v, d = 2) { return isNum(v) ? signed(shownAs(v, d), Math.abs(v).toFixed(d) + "%") : "—"; }
 function fmtPctPlain(v, d = 1) { return isNum(v) ? (v < 0 ? MINUS : "") + Math.abs(v).toFixed(d) + "%" : "—"; }
 function fmtPp(v) { return isNum(v) ? signed(v, Math.abs(v).toFixed(2) + " pp") : "—"; }
 function fmtNum(v, d = 2) { return isNum(v) ? (v < 0 ? MINUS : "") + Math.abs(v).toFixed(d) : "—"; }
@@ -327,8 +330,8 @@ function fmtQty(v) {
   if (!isNum(v)) return "—";
   return Number.isInteger(v) ? String(v) : v.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
 }
-const arrow = v => (isNum(v) && v > 0 ? "↑ " : isNum(v) && v < 0 ? "↓ " : "");
-const tone = v => (isNum(v) && v > 0 ? "up" : isNum(v) && v < 0 ? "down" : "");
+const arrow = v => { const r = isNum(v) ? Number(v.toFixed(2)) : 0; return r > 0 ? "↑ " : r < 0 ? "↓ " : ""; };
+const tone = v => { const r = isNum(v) ? Number(v.toFixed(2)) : 0; return r > 0 ? "up" : r < 0 ? "down" : ""; };
 
 // ---------- DOM helper (text only: data never reaches innerHTML) ----------
 function el(tag, attrs, ...children) {
@@ -601,11 +604,114 @@ function renderChart(target, p) {
   redrawChart = () => drawChart(wrap, series);
 }
 
+// ---------- allocation ----------
+function renderAllocation(target, p) {
+  const rows = p.allocation || [];
+  if (p.as_of) document.getElementById("alloc-basis").textContent = "% of invested capital · live";
+  if (!rows.length) { notAvailable(target, "All cash: nothing invested."); return; }
+  const max = Math.max(...rows.map(r => r.pct));
+  const bars = el("div", { class: "bars" }, rows.map(r =>
+    el("div", { class: "bar-row" },
+      el("span", { class: "company", text: r.industry }),
+      el("div", { class: "bar-track", role: "img", "aria-label": r.industry + " " + r.pct.toFixed(1) + "%" },
+        el("div", { class: "bar-fill", style: "width:" + (r.pct / max * 100).toFixed(2) + "%" })),
+      el("span", { class: "bar-pct", text: r.pct.toFixed(1) + "%" }))));
+  const wb = p.weighted_beta || {};
+  const invested = (p.holdings || []).reduce((s, h) => s + h.value, 0);
+  const side = el("div", { class: "card" },
+    el("div", { class: "label", text: "Weighted beta" }),
+    el("div", { class: "big chrome", text: isNum(wb.beta) ? wb.beta.toFixed(2) : "—" }),
+    el("div", { class: "sub", text: "vs. 1.00 S&P 500 · trailing-year daily" }),
+    wb.excluded && wb.excluded.length
+      ? el("div", { class: "sub", text: "Excludes " + wb.excluded.join(", ") + ": no beta yet" }) : null,
+    el("div", { class: "label", style: "margin-top:22px", text: "Invested capital" }),
+    el("div", { class: "big chrome", text: fmtUsd0(invested) }),
+    el("div", { class: "sub", text: (p.holdings || []).length + " positions" }));
+  target.replaceChildren(el("div", { class: "split grid-like" },
+    el("div", { class: "card" }, el("div", { class: "label", text: "By Finnhub industry (not GICS sectors)" }), bars),
+    side));
+}
+
+// ---------- movers ----------
+function renderMovers(target, p) {
+  const m = p.movers || { leaders: [], laggards: [] };
+  document.getElementById("movers-basis").textContent = "By day change % · live";
+  const panel = (title, items) => el("div", { class: "card" },
+    el("div", { class: "mover-head" }, el("span", { class: "label", text: title }), el("span", { class: "label", text: "Day" })),
+    items.length
+      ? items.map(x => el("div", { class: "mover" },
+          el("span", { class: "ticker", text: x.symbol }),
+          el("span", { class: "company", text: x.company, title: x.company }),
+          el("span", { class: "mono " + tone(x.day_change_pct), text: arrow(x.day_change_pct) + fmtPct(x.day_change_pct) })))
+      : el("div", { class: "na", text: "None today." }));
+  target.replaceChildren(el("div", { class: "split even" }, panel("Leaders", m.leaders), panel("Laggards", m.laggards)));
+}
+
+// ---------- holdings ----------
+const HOLDING_COLS = [
+  { key: "symbol", label: "Ticker", left: true, cell: h => el("span", { class: "ticker", text: h.symbol }) },
+  { key: "company", label: "Company", left: true, text: true, cell: h => el("span", { title: h.company, text: h.company }) },
+  { key: "industry", label: "Industry", left: true, text: true, cell: h => h.industry },
+  { key: "price", label: "Price", cell: h => fmtUsd(h.price) },
+  { key: "beta", label: "Beta", cell: h => fmtNum(h.beta) },
+  { key: "qty", label: "Shares", cell: h => fmtQty(h.qty) },
+  { key: "value", label: "Value", cell: h => fmtUsd0(h.value) },
+  { key: "day_change_pct", label: "Day", tone: true, cell: h => arrow(h.day_change_pct) + fmtPct(h.day_change_pct) },
+  { key: "roi_usd", label: "Return $", tone: true, cell: h => fmtUsdSigned(h.roi_usd) },
+  { key: "roi_pct", label: "Return %", tone: true, cell: h => arrow(h.roi_pct) + fmtPct(h.roi_pct) },
+  { key: "weight_pct", label: "Weight", cell: h => fmtPctPlain(h.weight_pct, 2) },
+];
+
+function compareBy(key, dir) {
+  return (a, b) => {
+    const x = a[key], y = b[key];
+    const xn = x === null || x === undefined, yn = y === null || y === undefined;
+    if (xn || yn) return xn === yn ? 0 : xn ? 1 : -1;  // missing values always last
+    const c = typeof x === "string" ? x.localeCompare(y) : x - y;
+    return dir === "asc" ? c : -c;
+  };
+}
+
+function renderHoldings(target, p) {
+  const rows = p.holdings || [];
+  if (!rows.length) { notAvailable(target, "No positions: the account is all cash."); return; }
+  let sort = { key: "weight_pct", dir: "desc" };
+  const tbody = el("tbody");
+  const headers = HOLDING_COLS.map(c => {
+    const btn = el("button", { type: "button" }, c.label, el("span", { class: "arrow", "aria-hidden": "true", text: "↕" }));
+    const th = el("th", { class: c.left ? "left" : "", scope: "col" }, btn);
+    btn.addEventListener("click", () => {
+      // First click on a text column sorts A→Z, on a number column high→low.
+      const first = c.left ? "asc" : "desc";
+      sort = sort.key === c.key ? { key: c.key, dir: sort.dir === "asc" ? "desc" : "asc" } : { key: c.key, dir: first };
+      draw();
+    });
+    return { c, th };
+  });
+  function draw() {
+    headers.forEach(({ c, th }) => {
+      const active = c.key === sort.key;
+      if (active) th.setAttribute("aria-sort", sort.dir === "asc" ? "ascending" : "descending");
+      else th.removeAttribute("aria-sort");
+      th.querySelector(".arrow").textContent = active ? (sort.dir === "asc" ? "↑" : "↓") : "↕";
+    });
+    tbody.replaceChildren(...[...rows].sort(compareBy(sort.key, sort.dir)).map(h => el("tr", {},
+      HOLDING_COLS.map(c => el("td", { class: [c.left ? "left" : "", c.text ? "text" : "", c.tone ? tone(h[c.key]) : ""].join(" ").trim() || null },
+        c.cell(h))))));
+  }
+  draw();
+  target.replaceChildren(el("div", { class: "table-wrap" },
+    el("table", {}, el("thead", {}, el("tr", {}, headers.map(x => x.th))), tbody)));
+}
+
 setupTheme();
 renderHeader(PAGE);
 safely("summary", t => renderSummary(t, PAGE));
 safely("risk", t => renderRisk(t, PAGE));
 safely("chart", t => renderChart(t, PAGE));
+safely("allocation", t => renderAllocation(t, PAGE));
+safely("movers", t => renderMovers(t, PAGE));
+safely("holdings", t => renderHoldings(t, PAGE));
 </script>
 </body>
 </html>

@@ -47,7 +47,9 @@ def movers(holdings: list[dict], n: int = 3) -> dict[str, list[dict]]:
         return {"symbol": h["symbol"], "company": h["company"],
                 "day_change_pct": h["day_change_pct"]}
 
-    ranked = sorted(holdings, key=lambda h: h["day_change_pct"], reverse=True)
+    # A move that rounds to 0.00% at display precision is not a move.
+    shown = [h for h in holdings if round(h["day_change_pct"], 2) != 0]
+    ranked = sorted(shown, key=lambda h: h["day_change_pct"], reverse=True)
     return {
         "leaders": [item(h) for h in ranked if h["day_change_pct"] > 0][:n],
         "laggards": [item(h) for h in reversed(ranked) if h["day_change_pct"] < 0][:n],

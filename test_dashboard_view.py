@@ -103,3 +103,8 @@ def test_decision_log_carries_trade_reasoning(tmp_path):
     conn.commit()
     conn.close()
     assert dashboard.fetch_decision_log(path)[0]["trades"][0]["reasoning"] == "electrification"
+
+
+def test_movers_ignore_changes_that_round_to_zero():
+    m = movers([h("FLAT", 100, "X", 1.0, -0.004), h("UP", 100, "X", 1.0, 0.004)])
+    assert m == {"leaders": [], "laggards": []}
