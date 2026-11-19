@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent vs. SPY</title>
+<style>
+/* Self-contained by rule: no web fonts, no CDN, no external requests at view time. */
+:root {
+  color-scheme: light;
+  --bg: linear-gradient(180deg, #f4f5f7, #e7e9ec);
+  --bg-flat: #eef0f2;
+  --card: linear-gradient(160deg, #fcfcfd, #eff1f3);
+  --card-flat: #f6f7f8;
+  --line: #cfd3d8;
+  --sheen: #ffffff;
+  --ink: #1d2126;
+  --muted: #6b7178;
+  --muted-2: #7a8087;
+  --up: #2f7a4f;
+  --down: #b0413e;
+  --track: #dfe2e6;
+  --zebra: #f0f2f4;
+  --tick: #3c4651;
+  --chrome: linear-gradient(180deg, #5b636c 0%, #2a2f35 46%, #4a525b 54%, #1b1f24 100%);
+  --bar: linear-gradient(90deg, #8d939b, #dfe3e7 45%, #7c838b);
+  --th: linear-gradient(180deg, #e9ecef, #b4bac1 48%, #9ca3ab 52%, #c7ccd2);
+  --th-ink: #15181b;
+  --series-agent: #2a2f35;
+  --series-spy: #3d6fb0;
+  --serif: ui-serif, "New York", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: radial-gradient(1200px 420px at 20% 0%, #2b2f35, #16181b 70%);
+    --bg-flat: #16181b;
+    --card: linear-gradient(160deg, #23272c, #1a1d21);
+    --card-flat: #1f2327;
+    --line: #33383f;
+    --sheen: rgba(255, 255, 255, 0.06);
+    --ink: #d9dde2;
+    --muted: #8d959e;
+    --muted-2: #7f8790;
+    --up: #5fcf92;
+    --down: #f07a72;
+    --track: #2c3137;
+    --zebra: #1f2327;
+    --tick: #ffffff;
+    --chrome: linear-gradient(180deg, #ffffff 0%, #b9c0c8 48%, #eef1f4 53%, #9aa1a9 100%);
+    --bar: linear-gradient(90deg, #6c737b, #e9edf1 50%, #7a828a);
+    --series-agent: #e6e9ec;
+    --series-spy: #7fa7dc;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: radial-gradient(1200px 420px at 20% 0%, #2b2f35, #16181b 70%);
+  --bg-flat: #16181b;
+  --card: linear-gradient(160deg, #23272c, #1a1d21);
+  --card-flat: #1f2327;
+  --line: #33383f;
+  --sheen: rgba(255, 255, 255, 0.06);
+  --ink: #d9dde2;
+  --muted: #8d959e;
+  --muted-2: #7f8790;
+  --up: #5fcf92;
+  --down: #f07a72;
+  --track: #2c3137;
+  --zebra: #1f2327;
+  --tick: #ffffff;
+  --chrome: linear-gradient(180deg, #ffffff 0%, #b9c0c8 48%, #eef1f4 53%, #9aa1a9 100%);
+  --bar: linear-gradient(90deg, #6c737b, #e9edf1 50%, #7a828a);
+  --series-agent: #e6e9ec;
+  --series-spy: #7fa7dc;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--bg-flat); }
+body {
+  background: var(--bg);
+  background-attachment: fixed;
+  color: var(--ink);
+  font: 14px/1.5 var(--sans);
+  font-variant-numeric: tabular-nums;
+  min-height: 100vh;
+  padding: 32px 16px 48px;
+}
+.page { max-width: 1240px; margin: 0 auto; }
+.mono { font-family: var(--mono); }
+.up { color: var(--up); }
+.down { color: var(--down); }
+.muted { color: var(--muted); }
+.chrome {
+  background: var(--chrome);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.label {
+  font: 500 10.5px/1.4 var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Header */
+header { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; align-items: end; margin-bottom: 8px; }
+h1 { font: 700 clamp(30px, 5vw, 44px)/1.05 var(--serif); letter-spacing: -0.01em; }
+.header-meta { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.badge {
+  font: 500 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase;
+  padding: 3px 8px; border: 1px solid var(--line); border-radius: 2px; background: var(--card-flat);
+}
+.theme-switch {
+  font: 500 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase;
+  padding: 6px 12px; cursor: pointer; color: var(--th-ink);
+  background: var(--th); border: 1px solid var(--line); border-radius: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.theme-switch:focus-visible { outline: 2px solid var(--series-spy); outline-offset: 2px; }
+.banner { margin-top: 12px; padding: 10px 14px; border: 1px solid var(--down); color: var(--down); background: var(--card-flat); font: 12px var(--mono); }
+.banner[hidden] { display: none; }
+
+/* Sections and card grids */
+section { margin-top: 40px; }
+.section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin-bottom: 14px; }
+h2 { font: 700 clamp(22px, 3vw, 28px)/1.15 var(--serif); }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  margin: -1px 0 0 -1px;
+  box-shadow: inset 0 1px 0 var(--sheen);
+  padding: 22px 24px;
+  min-width: 0;
+}
+.grid { padding: 1px 0 0 1px; }
+.big { font: 700 clamp(26px, 3.2vw, 34px)/1.1 var(--serif); margin: 10px 0 6px; overflow-wrap: anywhere; }
+.sub { font: 11.5px/1.5 var(--mono); color: var(--muted-2); }
+.sub + .sub { margin-top: 2px; }
+.na { font: 12px var(--mono); color: var(--muted); padding: 18px 0; }
+
+/* Chart */
+.chart-card { padding: 20px 20px 12px; }
+.chart-tools { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 12px var(--mono); }
+.legend-item { display: flex; align-items: center; gap: 8px; }
+.legend-swatch { width: 18px; height: 3px; border-radius: 1px; }
+.link-button { background: none; border: 0; padding: 0; color: var(--muted); font: 11px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.chart-wrap { position: relative; }
+.chart-wrap svg { display: block; width: 100%; height: auto; }
+.gridline { stroke: var(--line); stroke-width: 1; }
+.axis-label { fill: var(--muted); font: 11px var(--mono); }
+.series-line { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.direct-label { font: 600 12px var(--mono); }
+.crosshair { stroke: var(--muted); stroke-dasharray: 3 3; opacity: 0; }
+.tooltip {
+  position: absolute; pointer-events: none; opacity: 0; min-width: 130px;
+  background: var(--card-flat); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+  padding: 8px 10px; font: 12px var(--mono);
+}
+.tooltip-date { color: var(--muted); margin-bottom: 4px; }
+.tooltip-row { display: flex; align-items: center; gap: 8px; }
+.tooltip-key { width: 10px; height: 3px; }
+.tooltip-value { margin-left: auto; }
+.hidden { display: none !important; }
+
+/* Allocation */
+.split { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+.bars { display: grid; gap: 10px; margin-top: 14px; }
+.bar-row { display: grid; grid-template-columns: minmax(90px, 200px) minmax(0, 1fr) 64px; gap: 14px; align-items: center; font-size: 13px; }
+.bar-track { height: 8px; background: var(--track); border-radius: 1px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--bar); }
+.bar-pct { font-family: var(--mono); text-align: right; }
+
+/* Movers */
+.mover-head { display: flex; justify-content: space-between; margin-bottom: 10px; }
+.mover { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--line); }
+.mover:first-of-type { border-top: 0; }
+.ticker { font: 600 14px var(--mono); color: var(--tick); }
+.company { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); background: var(--card); box-shadow: inset 0 1px 0 var(--sheen); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th {
+  font: 500 10.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap;
+  text-align: right; padding: 11px 14px; color: var(--th-ink); background: var(--th);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+th.left, td.left { text-align: left; }
+th button { all: unset; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+th button:focus-visible { outline: 2px solid var(--series-spy); outline-offset: 2px; }
+th .arrow { opacity: 0.45; }
+th[aria-sort] .arrow { opacity: 1; }
+td { padding: 10px 14px; text-align: right; font-family: var(--mono); border-top: 1px solid var(--line); white-space: nowrap; }
+td.text { font-family: var(--sans); }
+tbody tr:nth-child(even) td { background: var(--zebra); }
+
+/* Decision log */
+.log { max-height: 420px; overflow-y: auto; border: 1px solid var(--line); background: var(--card); box-shadow: inset 0 1px 0 var(--sheen); }
+.log-head, .log-row { display: grid; grid-template-columns: 150px 92px minmax(0, 1fr) 110px; gap: 14px; align-items: center; padding: 10px 16px; }
+.log-head { position: sticky; top: 0; z-index: 1; background: var(--th); color: var(--th-ink); font: 500 10.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55); }
+.log-row { width: 100%; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.log-row:nth-of-type(even) { background: var(--zebra); }
+.log-row:focus-visible { outline: 2px solid var(--series-spy); outline-offset: -2px; }
+.log-row .when, .log-row .eq { font: 12px var(--mono); }
+.log-row .eq { text-align: right; }
+.log-row .summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill { justify-self: start; font: 600 10px var(--mono); letter-spacing: 0.08em; padding: 2px 7px; border-radius: 2px; background: var(--track); color: var(--ink); }
+.pill.buy { color: var(--up); }
+.pill.sell { color: var(--ink); }
+.pill.rejected { color: var(--down); }
+.log-detail { padding: 4px 16px 14px 180px; background: var(--card-flat); border-top: 1px dashed var(--line); }
+.trade { padding: 10px 0; border-top: 1px solid var(--line); }
+.trade:first-child { border-top: 0; }
+.trade-line { font: 12px var(--mono); }
+.trade-why { margin-top: 4px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Behaviour notes */
+.notes { margin-top: 14px; }
+.notes td { white-space: normal; vertical-align: top; }
+.notes td.note { font: 12px/1.5 var(--sans); color: var(--muted); text-align: left; }
+
+footer { margin-top: 40px; font: 11.5px/1.6 var(--mono); color: var(--muted); }
+footer p + p { margin-top: 6px; }
+
+@media (max-width: 900px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .log-head, .log-row { grid-template-columns: 112px 84px minmax(0, 1fr); }
+  .log-head .eq, .log-row .eq { display: none; }
+  .log-detail { padding-left: 16px; }
+}
+@media (max-width: 560px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .card { padding: 18px; }
+  .bar-row { grid-template-columns: minmax(0, 1fr) 56px; }
+  .bar-row .bar-track { grid-column: 1 / -1; grid-row: 2; }
+  .log-head, .log-row { grid-template-columns: 84px minmax(0, 1fr); }
+  .log-head .tag, .log-row .pill { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1 class="chrome">Agent vs. SPY</h1>
+    <div class="header-meta">
+      <span class="label" id="as-of"></span>
+      <span class="badge" id="mode"></span>
+      <button class="theme-switch" id="theme-switch" type="button"></button>
+    </div>
+  </header>
+  <div class="label" id="last-run"></div>
+  <div class="banner" id="stale-banner" hidden></div>
+
+  <section aria-labelledby="summary-h">
+    <div class="section-head"><h2 id="summary-h" class="label">Portfolio summary</h2></div>
+    <div class="grid" id="summary"></div>
+  </section>
+
+  <section aria-labelledby="risk-h">
+    <div class="section-head">
+      <h2 id="risk-h">Risk &amp; return analytics</h2>
+      <span class="label" id="risk-basis"></span>
+    </div>
+    <div class="grid" id="risk"></div>
+  </section>
+
+  <section aria-labelledby="chart-h">
+    <div class="section-head"><h2 id="chart-h">Agent vs. SPY since inception</h2><span class="label">Indexed to 100</span></div>
+    <div id="chart"></div>
+  </section>
+
+  <section aria-labelledby="alloc-h">
+    <div class="section-head"><h2 id="alloc-h">Industry allocation</h2><span class="label" id="alloc-basis"></span></div>
+    <div id="allocation"></div>
+  </section>
+
+  <section aria-labelledby="movers-h">
+    <div class="section-head"><h2 id="movers-h">Movers</h2><span class="label" id="movers-basis"></span></div>
+    <div id="movers"></div>
+  </section>
+
+  <section aria-labelledby="holdings-h">
+    <div class="section-head"><h2 id="holdings-h">Holdings</h2><span class="label">Click a column to sort</span></div>
+    <div id="holdings"></div>
+  </section>
+
+  <section aria-labelledby="log-h">
+    <div class="section-head"><h2 id="log-h">Decision log</h2><span class="label">Newest first · click a cycle for its reasoning</span></div>
+    <div id="log"></div>
+  </section>
+
+  <section aria-labelledby="behaviour-h">
+    <div class="section-head"><h2 id="behaviour-h">Behaviour</h2><span class="label">How the agent acts, not how it performs</span></div>
+    <div id="behaviour"></div>
+  </section>
+
+  <footer id="footer"></footer>
+</div>
+
+<script>const PAGE = /*__PAGE_JSON__*/;</script>
+<script>
+"use strict";
+
+// ---------- formatting ----------
+const MINUS = "−";
+const isNum = v => typeof v === "number" && Number.isFinite(v);
+const signed = (v, s) => (v > 0 ? "+" : v < 0 ? MINUS : "") + s;
+function fmtPct(v, d = 2) { return isNum(v) ? signed(v, Math.abs(v).toFixed(d) + "%") : "—"; }
+function fmtPctPlain(v, d = 1) { return isNum(v) ? (v < 0 ? MINUS : "") + Math.abs(v).toFixed(d) + "%" : "—"; }
+function fmtPp(v) { return isNum(v) ? signed(v, Math.abs(v).toFixed(2) + " pp") : "—"; }
+function fmtNum(v, d = 2) { return isNum(v) ? (v < 0 ? MINUS : "") + Math.abs(v).toFixed(d) : "—"; }
+function fmtUsd(v, d = 2) {
+  if (!isNum(v)) return "—";
+  return (v < 0 ? MINUS : "") + "$" + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+const fmtUsd0 = v => fmtUsd(v, 0);
+function fmtUsdSigned(v, d = 0) { return isNum(v) ? (v > 0 ? "+" : "") + fmtUsd(v, d) : "—"; }
+function fmtQty(v) {
+  // Notional orders produce fractional share counts; whole shares stay clean.
+  if (!isNum(v)) return "—";
+  return Number.isInteger(v) ? String(v) : v.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+}
+const arrow = v => (isNum(v) && v > 0 ? "↑ " : isNum(v) && v < 0 ? "↓ " : "");
+const tone = v => (isNum(v) && v > 0 ? "up" : isNum(v) && v < 0 ? "down" : "");
+
+// ---------- DOM helper (text only: data never reaches innerHTML) ----------
+function el(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") node.className = v;
+    else if (k === "text") node.textContent = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of children.flat()) {
+    if (c === null || c === undefined || c === false) continue;
+    node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return node;
+}
+function notAvailable(target, why) {
+  target.replaceChildren(el("div", { class: "na", text: why }));
+}
+function safely(id, fn) {
+  const target = document.getElementById(id);
+  try { fn(target); }
+  catch (e) { console.error(id, e); notAvailable(target, "This section could not be drawn."); }
+}
+
+/** A metric card. `valueClass` is "chrome" for neutral numbers or up/down for signed ones. */
+function card({ label, value, valueClass, subs }) {
+  return el("div", { class: "card" },
+    el("div", { class: "label", text: label }),
+    el("div", { class: "big " + (valueClass || "chrome"), text: value }),
+    (subs || []).filter(Boolean).map(s => el("div", { class: "sub", text: s })));
+}
+
+// ---------- theme ----------
+const THEME_KEY = "dash-theme";
+function storedTheme() { try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; } }
+function effectiveTheme() {
+  const set = document.documentElement.getAttribute("data-theme");
+  if (set) return set;
+  return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+function labelThemeSwitch() {
+  const next = effectiveTheme() === "dark" ? "light" : "dark";
+  const b = document.getElementById("theme-switch");
+  b.textContent = next === "dark" ? "Dark mode" : "Light mode";
+  b.setAttribute("aria-label", "Switch to " + next + " theme");
+}
+function setupTheme() {
+  const saved = storedTheme();
+  if (saved === "light" || saved === "dark") document.documentElement.setAttribute("data-theme", saved);
+  labelThemeSwitch();
+  document.getElementById("theme-switch").addEventListener("click", () => {
+    const next = effectiveTheme() === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* private window: this visit only */ }
+    labelThemeSwitch();
+    if (typeof redrawChart === "function") redrawChart();
+  });
+  if (window.matchMedia) {
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+      labelThemeSwitch();
+      if (typeof redrawChart === "function") redrawChart();
+    });
+  }
+}
+
+// ---------- header ----------
+function renderHeader(p) {
+  // Live figures are taken when the page is generated; the daily history (and so
+  // every since-inception metric) runs to the previous close, `as_of`.
+  document.getElementById("as-of").textContent = "Generated " + p.generated_at;
+  document.getElementById("mode").textContent = p.mode + " account";
+  const lr = p.last_run;
+  document.getElementById("last-run").textContent = lr
+    ? "Last successful cycle: " + lr.timestamp : "";
+  const banner = document.getElementById("stale-banner");
+  if (!lr) {
+    banner.textContent = "No successful cycle logged yet.";
+    banner.hidden = false;
+  } else if (lr.stale) {
+    banner.textContent = "Stale: the last successful cycle was " + lr.timestamp + ", more than 24 hours ago. Check logs/agent.log and run_log.";
+    banner.hidden = false;
+  }
+}
+
+// ---------- summary ----------
+function renderSummary(target, p) {
+  const a = p.account, c = p.comparison;
+  const cards = [];
+  const equity = a ? a.equity : c && c.current_equity;
+  cards.push(card({ label: "Portfolio value", value: fmtUsd0(equity),
+                    subs: ["Live, at generation"] }));
+  if (a) {
+    const low = a.cash_pct < a.min_cash_buffer_pct;
+    cards.push(card({ label: "Cash", value: fmtUsd0(a.cash), valueClass: low ? "down" : "chrome",
+                      subs: [a.cash_pct.toFixed(1) + "% of equity",
+                             low ? "Below the " + a.min_cash_buffer_pct.toFixed(0) + "% buffer: new buys get rejected" : null] }));
+  }
+  if (c) {
+    cards.push(card({ label: "Total return", value: arrow(c.agent_return_pct) + fmtPct(c.agent_return_pct),
+                      valueClass: tone(c.agent_return_pct),
+                      subs: ["SPY " + fmtPct(c.spy_return_pct) + " · excess " + fmtPp(c.alpha_pp),
+                             "Since " + (c.series.length ? c.series[0].date : "inception")] }));
+  }
+  if (a) {
+    cards.push(card({ label: "Day P&L", value: fmtUsdSigned(a.day_pnl_usd), valueClass: tone(a.day_pnl_usd),
+                      subs: [fmtPct(a.day_pnl_pct) + " on the latest session"] }));
+  }
+  target.replaceChildren(...cards);
+}
+
+// ---------- risk grid ----------
+function renderRisk(target, p) {
+  const r = p.risk;
+  if (!r || r.unavailable) { notAvailable(target, r ? r.unavailable : "Not available."); return; }
+  const g = r.gates;
+  document.getElementById("risk-basis").textContent =
+    r.trading_days + " trading days to " + p.as_of + " close · daily · rf 0%";
+  const needs = n => "Needs " + n + " trading days · " + r.trading_days + " so far";
+  // [label, value, gate, display, caption, signed?]
+  const m = (label, v, gate, show, caption, signedTone) => {
+    if (!isNum(v)) return card({ label, value: "—", valueClass: "chrome", subs: [needs(gate)] });
+    return card({ label, value: show(v), valueClass: signedTone ? tone(v) : "chrome", subs: [caption] });
+  };
+  const best = r.best_day, worst = r.worst_day;
+  const cmp = p.comparison;
+  const cards = [
+    // Return
+    m("Annualised return", r.annualized_return_pct, g.annualizing, v => fmtPct(v, 1), "Compounded from daily equity", true),
+    m("Annualised volatility", r.annualized_vol_pct, g.ratios, v => fmtPctPlain(v, 1), "Std. dev of daily returns × √252", false),
+    m("Sharpe ratio", r.sharpe, g.ratios, v => fmtNum(v), "Return per unit of risk · rf 0%", true),
+    m("Sortino ratio", r.sortino, g.ratios, v => fmtNum(v), "Return per unit of downside · rf 0%", true),
+    // Risk
+    m("Max drawdown", r.max_drawdown_pct, 0, v => fmtPct(v), "Worst peak-to-trough since inception", true),
+    m("Current drawdown", r.current_drawdown_pct, 0, v => fmtPct(v), "Below the running peak", true),
+    isNum(r.var_95_pct)
+      ? card({ label: "95% 1-day VaR", value: fmtUsd0(r.var_95_usd), valueClass: "down",
+               subs: [fmtPct(r.var_95_pct) + " · historical", r.trading_days + " days of history"] })
+      : card({ label: "95% 1-day VaR", value: "—", subs: [needs(g.beta)] }),
+    m("Up days", r.up_days_pct, 0, v => fmtPctPlain(v, 1), "Share of days with a gain", false),
+    // Against SPY
+    m("Beta vs SPY", r.beta, g.beta, v => fmtNum(v), "Daily, joined on date", false),
+    m("Correlation to SPY", r.correlation, g.beta, v => fmtNum(v), "Daily returns", false),
+    m("Annualised alpha", r.alpha_annualized_pct, g.beta, v => fmtPct(v, 1), "Jensen's, vs SPY · rf 0%", true),
+    cmp ? card({ label: "Excess return", value: fmtPp(cmp.alpha_pp), valueClass: tone(cmp.alpha_pp),
+                 subs: ["Total return minus SPY's"] }) : null,
+    m("Tracking error", r.tracking_error_pct, g.ratios, v => fmtPctPlain(v, 1), "Annualised std. dev vs SPY", false),
+    m("Information ratio", r.information_ratio, g.ratios, v => fmtNum(v), "Active return / tracking error", true),
+    best ? card({ label: "Best day", value: fmtPct(best.return_pct), valueClass: tone(best.return_pct), subs: [best.date] })
+         : card({ label: "Best day", value: "—", subs: [needs(1)] }),
+    worst ? card({ label: "Worst day", value: fmtPct(worst.return_pct), valueClass: tone(worst.return_pct), subs: [worst.date] })
+          : card({ label: "Worst day", value: "—", subs: [needs(1)] }),
+  ];
+  target.replaceChildren(...cards.filter(Boolean));
+}
+
+let redrawChart = null;
+
+setupTheme();
+renderHeader(PAGE);
+safely("summary", t => renderSummary(t, PAGE));
+safely("risk", t => renderRisk(t, PAGE));
+</script>
+</body>
+</html>
