@@ -196,7 +196,7 @@ Beyond holdings and the market sample, three more feeds are injected:
 - **Alpaca API** — brokerage, market data, and news
 - **Finnhub + SEC EDGAR** — fundamentals (valuation, earnings, reported results, filings)
 - SQLite — decision, thesis, and performance logging
-- launchd (`run_daily.sh`) — weekdays at 16:30 ET, skipping market holidays
+- launchd (`run_daily.sh`) — weekdays at 16:30 ET whatever time zone the Mac is in, skipping market holidays
 ## API Costs
  
 - **Anthropic API:** pay-as-you-go per token, separate from any Claude.ai subscription. Measured, not estimated: on Claude Opus 5.5 at medium effort ($4/$20 per million tokens), cycles 56–60 averaged **~79,000 input and ~7,000 output tokens ≈ $0.46/run**, or **~$10/month** at 21 trading days. The prompt grew from ~27k tokens as the self-history, news archive, and candidate screen were added, then to ~45k (≈$0.29/run at cycles 48–50), and roughly doubled again once fundamentals and filings text arrived; output fell sharply on the move from Opus 5 at xhigh effort (~17k output tokens, ~$0.67/run).

@@ -1,7 +1,10 @@
 #!/bin/bash
 #
 # Daily post-close run: review the portfolio, trade if warranted, refresh the dashboard.
-# Invoked by launchd (com.aydenwong.tradingagent.plist) on weekdays at 16:30 ET.
+# launchd (com.aydenwong.tradingagent.plist) invokes this with --scheduled every
+# half hour, because it can only schedule in the Mac's local time. The gate below
+# lets one run through per weekday, from 16:30 New York time, wherever the Mac is.
+# Without --scheduled (a manual run) it runs immediately.
 #
 # launchd gives us a bare environment and cwd=/, so everything here is absolute
 # and we cd into the project first — agent.py's load_dotenv() reads ./.env.
@@ -28,6 +31,29 @@ mkdir -p "$LOG_DIR"
 cd "$PROJECT_DIR" || exit 1
 
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] $*"; }
+
+if [ "${1:-}" = "--scheduled" ]; then
+    STAMP="$LOG_DIR/last_scheduled_run"
+    "$PYTHON" -c '
+import sys
+import markettime
+last_run = sys.argv[1] or None
+sys.exit(0 if markettime.scheduled_run_due(markettime.now_utc(), last_run) else 10)
+' "$(cat "$STAMP" 2>/dev/null)"
+    GATE_RC=$?
+    [ $GATE_RC -eq 10 ] && exit 0  # not due: silent, this happens every half hour
+    if [ $GATE_RC -ne 0 ]; then
+        log "schedule check FAILED (exit $GATE_RC) — not running"
+        exit 1
+    fi
+    # Stamped before the cycle, not after: a failed cycle must not be retried
+    # by the next tick, since its orders may already be at the broker. No stamp,
+    # no run, or every tick tonight would start another cycle.
+    if ! date '+%Y-%m-%d' > "$STAMP"; then
+        log "could not write $STAMP — not running"
+        exit 1
+    fi
+fi
 
 log "=== daily cycle start (mode=$MODE) ==="
 

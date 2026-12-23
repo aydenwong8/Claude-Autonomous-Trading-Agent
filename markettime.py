@@ -12,7 +12,7 @@ and the prompt Claude itself reads — converts through here.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 from zoneinfo import ZoneInfo
 
 EASTERN = ZoneInfo("America/New_York")
@@ -20,6 +20,9 @@ EASTERN = ZoneInfo("America/New_York")
 # "2026-07-29 4:30 PM ET" — no leading zero on the hour; %-I is fine on
 # macOS/Linux, which is everywhere this runs.
 _ET_FORMAT = "%Y-%m-%d %-I:%M %p ET"
+
+# Half an hour after the 16:00 close.
+DAILY_RUN_TIME = time(16, 30)
 
 
 def now_utc() -> datetime:
@@ -67,3 +70,22 @@ def fmt_et_date(value: str | datetime) -> str:
     if eastern is None:
         return str(value)
     return eastern.date().isoformat()
+
+
+def scheduled_run_due(now: datetime, last_run: str | None) -> bool:
+    """Whether the daily run should start now: a New York weekday, at or after
+    16:30 there, with no scheduled run started yet that day.
+
+    launchd schedules only in the host's local time, so it ticks every half
+    hour and this decides. `last_run` is the ISO New York date of the last
+    scheduled start. Late is allowed until midnight in New York, because a Mac
+    asleep at 16:30 gets its tick on the next wake.
+    """
+    if now.tzinfo is None:
+        raise ValueError("scheduled_run_due needs a timezone-aware time")
+    eastern = now.astimezone(EASTERN)
+    return (
+        eastern.weekday() < 5
+        and eastern.time() >= DAILY_RUN_TIME
+        and eastern.date().isoformat() != last_run
+    )

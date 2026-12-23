@@ -246,3 +246,33 @@ def test_a_failed_release_fetch_keeps_the_filings(tmp_path):
     assert block["lookup_failed"] == {"earnings_release": "HTTP 503"}
     assert block["material_filings_90d"][0].startswith("2026-10-13 8-K: 2.02")
     assert "earnings_release" not in block
+
+
+# --- a filer that declares its only release EX-99, not EX-99.1 -------------------
+
+ACN_CIK = 1467373
+ACN_RELEASE = "0001467373-26-000056"
+ACN_SUBMISSIONS = submissions(("8-K", "2026-12-17", "2.02,9.01", ACN_RELEASE))
+ACN_TODAY = date(2026, 12, 18)
+
+
+class AcnSec:
+    """ACN's real 17 Dec filing index and headers: the release is
+    q1fy27earnings8-kexhibit.htm, declared plain EX-99. ETN files the same way."""
+
+    def json(self, url, headers, limiter):
+        assert url.endswith("index.json"), url
+        return json.loads((FIXTURES / f"edgar_index_ACN_{ACN_RELEASE}.json").read_text())
+
+    def text(self, url, headers, limiter):
+        if url.endswith(f"{ACN_RELEASE}-index-headers.html"):
+            return (FIXTURES / f"edgar_index_headers_ACN_{ACN_RELEASE}.html").read_text()
+        assert url.endswith("q1fy27earnings8-kexhibit.htm"), url
+        return "<p>Accenture Reports First-Quarter Fiscal 2027 Results</p>"
+
+
+def test_a_release_declared_plain_ex99_is_found(tmp_path):
+    block = f.earnings_release_block(edgar(tmp_path, AcnSec()), ACN_CIK, ACN_SUBMISSIONS,
+                                     ACN_TODAY, None)
+    assert block["text"] == "Accenture Reports First-Quarter Fiscal 2027 Results"
+    assert "exhibit q1fy27earnings8-kexhibit.htm" in block["source"]

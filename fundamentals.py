@@ -758,9 +758,11 @@ def earnings_release_block(
     release = latest_earnings_release(submissions, today)
     if release is None:
         return None
-    exhibit = (release_exhibit(edgar.filing_index(cik, release["accession"]))
-               or declared_exhibit(edgar.filing_headers(cik, release["accession"]),
-                                   "EX-99.1"))
+    exhibit = release_exhibit(edgar.filing_index(cik, release["accession"]))
+    if exhibit is None:
+        headers = edgar.filing_headers(cik, release["accession"])
+        # A filer with a single exhibit may declare it plain EX-99 (ACN, ETN).
+        exhibit = declared_exhibit(headers, "EX-99.1") or declared_exhibit(headers, "EX-99")
     if exhibit is None:
         raise LookupFailed(f"8-K filed {release['filed']} has no exhibit 99.1")
     text, note = _cap(edgar.document_text(cik, release["accession"], exhibit),

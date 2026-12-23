@@ -84,9 +84,15 @@ it needs no secrets, and the golden test skips there.
 ## Scheduling (the real setup)
 
 `~/Library/LaunchAgents/com.aydenwong.tradingagent.plist` runs `run_daily.sh`
-**weekdays at 16:30 local**, and the machine is `America/New_York`, so it
-tracks the 16:00 ET close through DST without adjustment. stdout/stderr go to
-`logs/agent.log`; `RunAtLoad` is false.
+**once per weekday at 16:30 New York time, whatever time zone the Mac is in**.
+launchd can only schedule in local time, so the plist ticks at :00 and :30 of
+every hour with `--scheduled`, and `markettime.scheduled_run_due` lets through
+the first tick at or after 16:30 ET that day. The date of the last scheduled
+start is in `logs/last_scheduled_run`, written before the cycle so a failure is
+not retried. Ticks that are not due exit silently. `./run_daily.sh` by hand,
+without the flag, skips this check. Changed 2026-12-23, when the Mac moved to
+Rome time and a relaunch would have meant 10:30 ET, mid-session.
+stdout/stderr go to `logs/agent.log`; `RunAtLoad` is false.
 
 **PDT is not enforced in code.** The cycle runs daily, and the mitigation for
 pattern-day-trader rules on accounts under $25k is behavioral
@@ -99,7 +105,8 @@ launchd gives a bare environment with `cwd=/`, which is why `run_daily.sh` uses
 absolute paths, `cd`s into the project (so `load_dotenv()` finds `./.env`), and
 exports `TZ` explicitly. Anything scheduled must keep those properties.
 
-If the Mac is asleep at 16:30, launchd fires the job on the next wake instead —
+If the Mac is asleep at 16:30, launchd fires the job on the next wake instead
+(it counts until midnight ET; after that the day is skipped) —
 and Wi-Fi is not up yet, so every host fails DNS and the cycle dies in seconds.
 That cost the 2026-08-06 cycle. `run_daily.sh` now waits up to 15 minutes for
 the broker/data/Anthropic hosts to accept TLS before doing anything, and writes
@@ -245,8 +252,10 @@ put in the prompt deliberately. Four things are, plus one fact feed:
   never change) and pruned with the rest. The exhibit is found by filename
   first, then by the type declared in the filing's `-index-headers.html`:
   IQV's and V's 2026-10-27 releases were named without "99.1" and failed as
-  "no exhibit 99.1" until then. `test_earnings_release.py` runs on JNJ's and
-  IQV's real recorded filings. The earnings calendar is also read
+  "no exhibit 99.1" until then. A plain `EX-99` is accepted after `EX-99.1`
+  (2026-12-23): ACN and ETN file that way, and ACN's 17 Dec release was hidden
+  while the agent waited on its bookings. `test_earnings_release.py` runs on
+  JNJ's, IQV's and ACN's real recorded filings. The earnings calendar is also read
   `EARNINGS_OVERDUE_LOOKBACK_DAYS` (30) back: a passed date with no result in
   either the calendar or the EPS history is shown as `next_report: "…not
   reported yet…"` with that quarter's consensus, and the following date as
