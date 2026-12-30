@@ -222,9 +222,16 @@ def compute_screen_stats(
     if bars is None:
         return None
 
+    # Measured against the newest bar rather than today, so weekends and
+    # holidays need no special case.
+    newest = max((s[-1].timestamp for s in bars.values() if s), default=None)
+    max_lag = timedelta(days=config.SCREEN_MAX_BAR_LAG_DAYS)
+
     stats: dict[str, dict[str, Any]] = {}
     for symbol, series in bars.items():
         if len(series) < config.SCREEN_MIN_BARS:
+            continue
+        if newest - series[-1].timestamp > max_lag:
             continue
         closes = [float(b.close) for b in series]
         volumes = [float(b.volume) for b in series]

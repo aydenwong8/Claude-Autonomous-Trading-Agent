@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 import broker
+import markettime
 from models import ProposedTrade, ValidatedTrade
 
 
@@ -65,9 +66,9 @@ def test_share_class_punctuation_is_stripped_from_the_key():
 
 
 def test_a_rerun_of_the_same_session_is_suppressed_not_doubled(client):
-    first = broker.execute_trades([ValidatedTrade(trade(), True)], "paper", "2026-10-14")
+    first = broker.execute_trades([ValidatedTrade(trade(), True)], "paper", "2026-10-14", markettime.now_utc())
     rerun = [ValidatedTrade(trade(), True)]
-    second = broker.execute_trades(rerun, "paper", "2026-10-14")
+    second = broker.execute_trades(rerun, "paper", "2026-10-14", markettime.now_utc())
 
     assert first[0]["order_id"] == "order-1"
     assert client["client"].seen == ["agt-2026-10-14-AAPL-buy-50000"]
@@ -78,10 +79,10 @@ def test_a_rerun_of_the_same_session_is_suppressed_not_doubled(client):
 
 def test_an_ordinary_submit_failure_is_not_labelled_a_duplicate(client):
     client["client"] = FakeClient(error=ConnectionError("timeout"))
-    out = broker.execute_trades([ValidatedTrade(trade(), True)], "paper", "2026-10-14")
+    out = broker.execute_trades([ValidatedTrade(trade(), True)], "paper", "2026-10-14", markettime.now_utc())
     assert out[0]["status"].startswith("submit_failed:")
 
 
 def test_invalid_trades_are_never_submitted(client):
-    out = broker.execute_trades([ValidatedTrade(trade(), False, "nope")], "paper", "2026-10-14")
+    out = broker.execute_trades([ValidatedTrade(trade(), False, "nope")], "paper", "2026-10-14", markettime.now_utc())
     assert out == [] and client["client"].seen == []

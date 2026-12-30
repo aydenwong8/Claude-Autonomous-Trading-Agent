@@ -161,6 +161,40 @@ def _full_case(obj: Any) -> tuple[str, str, str] | None:
     return values if all(values) else None  # type: ignore[return-value]
 
 
+def settle_exits(
+    conn: sqlite3.Connection, portfolio: PortfolioState, timestamp: datetime,
+) -> int:
+    """Resolve exits placed by an earlier cycle against what the account holds now.
+
+    An accepted exit order leaves its case open with `exit_trigger` set, because
+    accepted is not filled. Once no order is in flight, the holding answers it:
+    gone means the exit filled and the case closes; still there means it did
+    not, and the case stands as it was. Runs before the prompt is built, so the
+    model sees the settled state. Returns how many cases closed.
+    """
+    placed = conn.execute(
+        "SELECT symbol FROM theses WHERE status = 'open' AND exit_trigger IS NOT NULL"
+    ).fetchall()
+    closed = 0
+    for (symbol,) in placed:
+        if symbol in portfolio.pending_orders:
+            continue
+        if symbol in portfolio.positions:
+            conn.execute(
+                "UPDATE theses SET exit_trigger = NULL WHERE symbol = ? AND status = 'open'",
+                (symbol,),
+            )
+        else:
+            conn.execute(
+                "UPDATE theses SET status = 'closed', closed_at = ? "
+                "WHERE symbol = ? AND status = 'open'",
+                (timestamp.isoformat(), symbol),
+            )
+            closed += 1
+    conn.commit()
+    return closed
+
+
 def apply_thesis_lifecycle(
     conn: sqlite3.Connection,
     validated_trades: list[ValidatedTrade],
@@ -169,11 +203,12 @@ def apply_thesis_lifecycle(
     timestamp: datetime,
     cycle_id: int,
 ) -> dict[str, int]:
-    """Open, carry, re-anchor, and close theses from executed trades and reviews.
+    """Open, carry, re-anchor, and mark theses from executed trades and reviews.
 
     A buy opens a thesis (or refreshes the existing one when adding to a winner).
-    A sell that closes out the whole position closes the thesis; a partial sell
-    leaves it open, since the case still stands on the remaining shares.
+    A sell of the whole position records its exit trigger on the thesis, and
+    `settle_exits` closes it once the order has filled; a partial sell changes
+    nothing, since the case still stands on the remaining shares.
 
     A review may adopt an untracked position by supplying a full case — that is
     how holdings opened before thesis tracking get one without having to be sold
@@ -193,7 +228,7 @@ def apply_thesis_lifecycle(
     open_theses = fetch_open_theses(conn)
     counts = {
         "opened": 0, "adopted": 0, "reanchored": 0,
-        "closed": 0, "incomplete": 0, "orphaned": 0,
+        "exits placed": 0, "incomplete": 0, "orphaned": 0,
     }
 
     def record_revision(symbol: str, revision: int, source: str, case: tuple[str, str, str]) -> None:
@@ -273,19 +308,12 @@ def apply_thesis_lifecycle(
             is_new = trade.symbol not in open_theses
             write_case(trade.symbol, "open" if is_new else "buy_refresh", case)
             counts["opened" if is_new else "reanchored"] += 1
-        else:
-            held_value = portfolio.positions[trade.symbol].market_value
-            # Treat a near-total sell as a full exit; market fills rarely land exact.
-            if trade.notional_usd >= held_value * 0.99:
-                conn.execute(
-                    """
-                    UPDATE theses SET status = 'closed', closed_at = ?, exit_trigger = ?
-                    WHERE symbol = ? AND status = 'open'
-                    """,
-                    (now, trade.exit_trigger, trade.symbol),
-                )
-                open_theses.pop(trade.symbol, None)
-                counts["closed"] += 1
+        elif v.exit_qty is not None:
+            conn.execute(
+                "UPDATE theses SET exit_trigger = ? WHERE symbol = ? AND status = 'open'",
+                (trade.exit_trigger, trade.symbol),
+            )
+            counts["exits placed"] += 1
 
     counts["orphaned"] = _close_orphaned_theses(
         conn, open_theses, portfolio, now,

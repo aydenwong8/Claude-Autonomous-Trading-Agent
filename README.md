@@ -47,7 +47,7 @@ The agent is fully autonomous, but it operates inside hard constraints:
 | Rule | Value |
 |---|---|
 | Max position size | 15% of portfolio per ticker, measured against holdings **plus** unfilled buys, so two orders cannot together breach it. Unfilled buys are deliberately *not* counted as holdings for sells — shares that have not arrived must not be sellable |
-| Universe | Long-only, whitelisted US equities/ETFs — S&P 1500 ∪ Nasdaq-100 (1,519 symbols) |
+| Universe | Long-only, whitelisted US equities/ETFs — S&P 1500 ∪ Nasdaq-100 (1,490 symbols, delisted names removed 2026-12-30) |
 | Leverage / margin / options | Not permitted. Buys are funded only from cash already settled at the start of the cycle — proceeds from a sell in the same cycle are **not** spendable, since that sell has not filled yet and a margin account would fund the gap as leverage |
 | Unfilled orders | Neither cash nor positions moves until an order fills, so both are double-countable while one is in flight. Sells are checked against the position **net of unfilled sells** (the same shares cannot be sold twice) and unfilled buys are never treated as sellable (shares that have not arrived must not be disposable). A pending order too ambiguous to value blocks further sells of that symbol rather than being estimated |
 | Minimum cash buffer | 5%, measured against cash **net of unfilled buy orders**. An accepted order has not touched cash yet, so raw cash overstates what is spendable by the size of that order — enough to breach the buffer on fill without any single decision looking wrong |
@@ -117,6 +117,8 @@ auditable rather than merely active.
 - **Closing.** Every sell must name a valid exit trigger — `thesis_broken`,
   `target_hit`, `bad_news`, `no_longer_fits`, or `risk`. This is enforced, not advisory:
   a sell without one is rejected. Positions cannot be closed on price drift alone.
+  A full exit is sent as a share count, so nothing is left behind, and the case closes
+  only once the shares are gone; if the order expires unfilled, the case stays open.
 - **Orphans.** A case is only ever shown to the agent attached to a held position, so a
   case whose position is gone — an order that never filled, a holding disposed of
   outside the agent — receives no review and cannot be closed by a sell, because there

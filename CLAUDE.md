@@ -74,7 +74,8 @@ whenever the prompt is meant to change**, e.g. new data in the prompt.
 (re-record with `record.py` there); `test_prompt_fundamentals.py` covers the wiring.
 `test_screen.py` covers the chunked, retried bar fetch behind the screen.
 `test_broker_state.py` covers the fail-closed account snapshot.
-`test_order_idempotency.py` covers `client_order_id` and the
+`test_audit_fixes.py` covers snapshot age, frozen prices, unknown exchanges,
+full exits and malformed replies. `test_order_idempotency.py` covers `client_order_id` and the
 `duplicate_suppressed` / `submit_failed` split in `execute_trades`.
 CI (`.github/workflows/tests.yml`) runs the suite on every push to `main`;
 it needs no secrets, and the golden test skips there.
@@ -157,8 +158,12 @@ This is the core behavioral design. README.md summarises it; the detail is here.
   back into the prompt as `case_revision` / `last_reanchored_at` so the model
   can see when it is tracking real change versus ratcheting a target behind the
   price. `report.py` prints superseded versions under the current one.
-- A sell of ≥99% of position value closes the thesis (market fills rarely land
-  exact); a partial sell leaves it open. A buy into an existing open thesis
+- A sell of ≥99% of position value is a full exit. It is sent as a share count
+  (`ValidatedTrade.exit_qty`), because a dollar amount sized at the last close
+  leaves shares behind if the stock opens higher. The lifecycle only records
+  `exit_trigger` on the open thesis; `settle_exits`, run at the start of the next
+  cycle, closes it once the holding is gone, or clears the trigger if the order
+  expired unfilled. A partial sell leaves the thesis open. A buy into an existing open thesis
   refreshes it rather than creating a second one — a unique partial index
   enforces one open thesis per symbol.
 - **Orphan cleanup**: a case is only ever shown to the model attached to a held
@@ -312,7 +317,8 @@ fails any of these must be **rejected and logged, never silently adjusted**.
 | Leverage / margin / options | Not permitted (buys funded from available cash only) |
 | Minimum cash buffer | 5% of equity |
 | Ticker validation | Every symbol verified tradable against the broker asset list before ordering |
-| Order idempotency | Deterministic `client_order_id` per session/symbol/side/amount; the broker rejects a repeat |
+| Order idempotency | Deterministic `client_order_id` per session/symbol/side/amount (`all` for a full exit); the broker rejects a repeat |
+| Snapshot age | Orders are rejected once the account snapshot is over `MAX_SNAPSHOT_AGE_MINUTES` (60) old, checked in `broker.py:execute_trades` before each one. A Mac asleep mid-cycle used to trade on hours-old data (cycle 105) |
 
 Plus two structural rules with the same standing: buys require
 thesis/target/invalidation, sells require a valid `exit_trigger`.
@@ -351,7 +357,7 @@ $3,093 deployable with a $2,900 GD buy in flight, when only ~$192 was genuinely
 free. The agent caught that unaided, but validation would have approved a $1,000
 buy that breached the 5% buffer the moment GD filled. `price_pending_orders` runs
 after `fetch_market_context`, because a share-sized order (one placed outside
-the agent — the agent only ever sends notional orders) needs a price to value;
+the agent, or the agent's own full exit) needs a price to value;
 anything still unvaluable is named in `unpriced_pending_buys` and flagged to the
 model as making `uncommitted_cash` a ceiling rather than an exact figure.
 
@@ -405,6 +411,14 @@ equity figure would otherwise pass the cash buffer and the 15% cap instead of
 failing them. A missing pending-order notional is not bad data — share-sized
 orders have none — and is valued later by `price_pending_orders`.
 `test_broker_state.py` covers both.
+
+Positions and assets are read as raw records (`broker.py:fetch_raw_positions`,
+`fetch_asset`), not through alpaca-py's models, which raise on any exchange
+missing from their enum. TXSE was, which blocked every trade in CFR and IBOC.
+
+Claude's reply is checked in full by `decide.py:_parse_trades_response`, before
+any order: a missing or unknown verdict, or a non-text field, fails the cycle
+there rather than at the database write, after orders are placed.
 
 ## Database (`trading_agent.db`, gitignored)
 

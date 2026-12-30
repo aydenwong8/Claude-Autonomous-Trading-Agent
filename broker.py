@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import os
+from datetime import datetime, timedelta
 from typing import Any
 
 import config
@@ -47,6 +48,21 @@ def _trading_client(mode: str):
         secret_key=os.environ["ALPACA_SECRET_KEY"],
         paper=(mode == "paper"),
     ))
+
+
+# alpaca-py parses `exchange` into a fixed enum and raises on one it does not
+# know. TXSE was missing from 0.43.5, which made every stock listed there
+# untradable, and holding one would have failed the whole account read. These
+# two read the raw records instead, so a new exchange cannot stop anything.
+
+def fetch_asset(client, symbol: str) -> dict[str, Any]:
+    """The broker's asset record. Raises if the symbol is unknown."""
+    return client.get(f"/assets/{symbol}")
+
+
+def fetch_raw_positions(client) -> list[dict[str, Any]]:
+    """Every open position, with figures as the strings the broker sends."""
+    return client.get("/positions")
 
 
 def _data_client():
@@ -179,14 +195,15 @@ def fetch_portfolio_state(mode: str) -> PortfolioState:
     """Pull current positions, cash, and P&L from the Alpaca API."""
     client = _trading_client(mode)
     account = client.get_account()
-    raw_positions = client.get_all_positions()
+    raw_positions = fetch_raw_positions(client)
 
     positions = {
-        p.symbol: Position(
-            symbol=p.symbol,
-            qty=_finite(p.qty, f"{p.symbol} qty"),
-            market_value=_finite(p.market_value, f"{p.symbol} market_value"),
-            avg_entry_price=_finite(p.avg_entry_price, f"{p.symbol} avg_entry_price"),
+        p["symbol"]: Position(
+            symbol=p["symbol"],
+            **{
+                field: _finite(p.get(field), f"{p['symbol']} {field}")
+                for field in ("qty", "market_value", "avg_entry_price")
+            },
         )
         for p in raw_positions
     }
@@ -204,7 +221,9 @@ def fetch_portfolio_state(mode: str) -> PortfolioState:
 # Stage 4: Execute
 # ---------------------------------------------------------------------------
 
-def _client_order_id(trade: ProposedTrade, session_date: str) -> str:
+def _client_order_id(
+    trade: ProposedTrade, session_date: str, full_exit: bool = False
+) -> str:
     """A broker-side idempotency key: one identical order per symbol per session.
 
     Orders are placed before the cycle is logged, so a crash between the two
@@ -218,14 +237,17 @@ def _client_order_id(trade: ProposedTrade, session_date: str) -> str:
     land in the same slot while letting a genuine repeat through. Since the
     agent decides once per session, a second identical order the same day is a
     rerun artifact by construction.
+
+    A full exit is keyed "all" instead of by amount: there is only one way to
+    sell everything, whatever dollar figure a rerun puts on it.
     """
     symbol = "".join(ch for ch in trade.symbol.upper() if ch.isalnum())
-    cents = int(round(trade.notional_usd * 100))
-    return f"agt-{session_date}-{symbol}-{trade.side}-{cents}"
+    size = "all" if full_exit else int(round(trade.notional_usd * 100))
+    return f"agt-{session_date}-{symbol}-{trade.side}-{size}"
 
 
 def execute_trades(
-    trades: list[ValidatedTrade], mode: str, session_date: str
+    trades: list[ValidatedTrade], mode: str, session_date: str, snapshot_at: datetime
 ) -> list[dict[str, Any]]:
     """Place validated orders through the Alpaca trading API.
 
@@ -234,6 +256,9 @@ def execute_trades(
         mode: "paper" or "live" — selects which Alpaca base URL to use.
         session_date: Market-calendar date ('2026-09-03') scoping the
             idempotency key, so a rerun of the same session cannot double-order.
+        snapshot_at: When the account was read. Past MAX_SNAPSHOT_AGE_MINUTES a
+            trade is rejected instead of sent, checked before every order
+            because the machine can sleep between any two of them.
 
     Returns:
         Order confirmation records as returned by Alpaca.
@@ -254,6 +279,15 @@ def execute_trades(
         if not validated.is_valid:
             continue
         trade = validated.trade
+        # Wall-clock time, so hours spent asleep count.
+        age = markettime.now_utc() - snapshot_at
+        if age > timedelta(minutes=config.MAX_SNAPSHOT_AGE_MINUTES):
+            validated.is_valid = False
+            validated.rejection_reason = (
+                f"account snapshot too old to trade on ({age.total_seconds() / 60:.0f} min, "
+                f"limit {config.MAX_SNAPSHOT_AGE_MINUTES})"
+            )
+            continue
         order_record: dict[str, Any] = {
             "symbol": trade.symbol,
             "side": trade.side,
@@ -264,10 +298,13 @@ def execute_trades(
         try:
             order_request = MarketOrderRequest(
                 symbol=trade.symbol,
-                notional=round(trade.notional_usd, 2),
+                **({"notional": round(trade.notional_usd, 2)} if validated.exit_qty is None
+                   else {"qty": validated.exit_qty}),
                 side=OrderSide.BUY if trade.side == "buy" else OrderSide.SELL,
                 time_in_force=TimeInForce.DAY,
-                client_order_id=_client_order_id(trade, session_date),
+                client_order_id=_client_order_id(
+                    trade, session_date, full_exit=validated.exit_qty is not None,
+                ),
             )
             order = client.submit_order(order_data=order_request)
             order_record["order_id"] = str(order.id)

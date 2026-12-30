@@ -6,7 +6,7 @@ import math
 
 import config
 from models import PortfolioState, ProposedTrade, ValidatedTrade
-from broker import _trading_client
+from broker import _trading_client, fetch_asset
 
 
 # ---------------------------------------------------------------------------
@@ -98,8 +98,7 @@ def validate_trades(
             # would 401 on every symbol in live mode and reject every trade.
             trading_client = _trading_client(mode)
         try:
-            asset = trading_client.get_asset(trade.symbol)
-            if not asset.tradable:
+            if not fetch_asset(trading_client, trade.symbol)["tradable"]:
                 results.append(ValidatedTrade(trade, False, "symbol not tradable at broker"))
                 continue
         except Exception:
@@ -165,7 +164,9 @@ def validate_trades(
                 # being sold by an order in flight".
                 results.append(ValidatedTrade(trade, False, "no position held (long-only, no shorting)"))
                 continue
-            if trade.notional_usd > held_value:
+            # In cents, because the model is shown the value rounded to cents. A
+            # full exit at that figure can exceed the exact value by a fraction.
+            if round(trade.notional_usd, 2) > round(held_value, 2):
                 results.append(ValidatedTrade(
                     trade, False, "cannot sell more than held position (net of unfilled sells)"
                 ))
@@ -178,6 +179,16 @@ def validate_trades(
             # depend on the order Claude happened to list the trades in.
             # Proceeds become spendable next cycle, from the real balance.
             position_values[trade.symbol] = held_value - trade.notional_usd
-            results.append(ValidatedTrade(trade, True))
+            # A near-total sell is a full exit, sent as a share count so nothing
+            # is left behind. Not if part of the holding is already being sold:
+            # the full count would then be more than is left to sell.
+            position = portfolio.positions[trade.symbol]
+            is_full_exit = (
+                held_value == position.market_value
+                and trade.notional_usd >= held_value * 0.99
+            )
+            results.append(ValidatedTrade(
+                trade, True, exit_qty=position.qty if is_full_exit else None,
+            ))
 
     return results

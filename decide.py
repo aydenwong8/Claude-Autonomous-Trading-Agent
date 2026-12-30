@@ -3,10 +3,36 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
 import config
 from models import PositionReview, ProposedTrade
 from prompt import SYSTEM_PROMPT
+
+
+VALID_VERDICTS = ("hold", "trim", "exit")
+
+
+def _text(item: dict, key: str, required: bool = False) -> str | None:
+    """A text field of the reply: a string, or None if absent and optional.
+
+    Orders are placed before the reply is written to the database, so a value
+    the database or the thesis lifecycle would choke on has to be refused here,
+    while refusing it still means that nothing was traded.
+    """
+    value: Any = item.get(key)
+    if value is None and not required:
+        return None
+    if not isinstance(value, str) or (required and not value.strip()):
+        raise ValueError(f"malformed reply: {key}={value!r} for {item.get('symbol')!r}")
+    return value
+
+
+def _verdict(review: dict) -> str:
+    verdict = _text(review, "verdict", required=True)
+    if verdict not in VALID_VERDICTS:
+        raise ValueError(f"malformed reply: verdict={verdict!r} for {review.get('symbol')!r}")
+    return verdict
 
 
 def _parse_trades_response(
@@ -34,25 +60,25 @@ def _parse_trades_response(
     payload = json.loads(text, parse_constant=_reject_non_finite)
     trades = [
         ProposedTrade(
-            symbol=t["symbol"],
-            side=t["side"],
+            symbol=_text(t, "symbol", required=True),
+            side=_text(t, "side", required=True),
             notional_usd=float(t["notional_usd"]),
-            reasoning=t.get("reasoning", ""),
-            thesis=t.get("thesis"),
-            target=t.get("target"),
-            invalidation=t.get("invalidation"),
-            exit_trigger=t.get("exit_trigger"),
+            reasoning=_text(t, "reasoning") or "",
+            thesis=_text(t, "thesis"),
+            target=_text(t, "target"),
+            invalidation=_text(t, "invalidation"),
+            exit_trigger=_text(t, "exit_trigger"),
         )
         for t in payload.get("trades", [])
     ]
     reviews = [
         PositionReview(
-            symbol=r["symbol"],
-            verdict=r.get("verdict", ""),
-            note=r.get("note", ""),
-            thesis=r.get("thesis"),
-            target=r.get("target"),
-            invalidation=r.get("invalidation"),
+            symbol=_text(r, "symbol", required=True),
+            verdict=_verdict(r),
+            note=_text(r, "note") or "",
+            thesis=_text(r, "thesis"),
+            target=_text(r, "target"),
+            invalidation=_text(r, "invalidation"),
         )
         for r in payload.get("reviews", [])
     ]

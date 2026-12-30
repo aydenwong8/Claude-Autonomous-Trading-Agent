@@ -185,6 +185,10 @@ class ValidatedTrade:
     # record for the audit trail, but nothing reached the broker — so it must
     # not move the thesis lifecycle.
     submit_failed: bool = False
+    # Set on a sell of the whole position: the share count to sell. A dollar
+    # amount is sized at the last close, so if the stock opens higher it would
+    # leave shares behind.
+    exit_qty: float | None = None
 
 
 @dataclass(frozen=True)

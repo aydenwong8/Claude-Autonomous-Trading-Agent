@@ -79,10 +79,10 @@ ACTION_HISTORY_LIMIT = 5
 # --- Tradable universe (long-only, whitelisted US equities/ETFs) -------------
 WATCHLIST = [
     "A", "AA", "AAL", "AAMI", "AAON", "AAP", "AAPL", "AAT", "ABBV", "ABCB",
-    "ABG", "ABM", "ABNB", "ABR", "ABT", "ACA", "ACAD", "ACGL", "ACHC", "ACI",
+    "ABG", "ABM", "ABNB", "ABR", "ABT", "ACAD", "ACGL", "ACHC", "ACI",
     "ACIW", "ACLS", "ACM", "ACMR", "ACN", "ACT", "ADAM", "ADBE", "ADC", "ADEA",
     "ADI", "ADM", "ADMA", "ADNT", "ADP", "ADSK", "ADT", "ADUS", "AEE", "AEIS",
-    "AEO", "AEP", "AES", "AESI", "AFG", "AFL", "AGCO", "AGNT", "AGO", "AGX",
+    "AEO", "AEP", "AESI", "AFG", "AFL", "AGCO", "AGNT", "AGO", "AGX",
     "AGYS", "AHCO", "AHR", "AIG", "AIN", "AIR", "AIT", "AIZ", "AJG", "AKAM",
     "AKR", "ALAB", "ALB", "ALG", "ALGM", "ALGN", "ALGT", "ALHC", "ALK", "ALKS",
     "ALL", "ALLE", "ALLY", "ALNY", "ALRM", "ALSN", "ALV", "AM", "AMAT", "AMCR",
@@ -92,12 +92,12 @@ WATCHLIST = [
     "APO", "APOG", "APP", "APPF", "APTV", "AR", "ARCB", "ARE", "ARES", "ARLO",
     "ARM", "ARMK", "AROC", "ARR", "ARW", "ARWR", "ASB", "ASH", "ASML", "ASO",
     "ASTE", "ASTH", "ATEN", "ATI", "ATMU", "ATO", "ATR", "AUB", "AVA", "AVAV",
-    "AVB", "AVGO", "AVNT", "AVT", "AVTR", "AVY", "AWI", "AWK", "AWR", "AX",
+    "AVGO", "AVNT", "AVT", "AVTR", "AVY", "AWI", "AWK", "AWR", "AX",
     "AXON", "AXP", "AXTA", "AYI", "AZO", "AZTA", "AZZ", "BA", "BAC", "BAH",
     "BALL", "BANC", "BANF", "BANR", "BAX", "BBT", "BBWI", "BBY", "BC", "BCC",
     "BCO", "BCPC", "BDC", "BDX", "BEN", "BF.B", "BFAM", "BFH", "BFS", "BG",
-    "BGC", "BHE", "BHF", "BIIB", "BILL", "BIO", "BJ", "BJRI", "BKE", "BKH",
-    "BKNG", "BKR", "BKU", "BL", "BLDR", "BLFS", "BLK", "BLKB", "BMI", "BMRN",
+    "BGC", "BHE", "BHF", "BIIB", "BILL", "BIO", "BJ", "BJRI", "BKE",
+    "BKNG", "BKR", "BKU", "BL", "BLDR", "BLK", "BLKB", "BMI", "BMRN",
     "BMY", "BNL", "BNY", "BOH", "BOOT", "BOX", "BR", "BRC", "BRK.B", "BRKR",
     "BRO", "BROS", "BRX", "BSX", "BSY", "BTSG", "BTU", "BURL", "BWA", "BWXT",
     "BX", "BXMT", "BXP", "BYD", "C", "CACC", "CACI", "CAG", "CAH", "CAKE",
@@ -121,11 +121,11 @@ WATCHLIST = [
     "DFIN", "DG", "DGII", "DGX", "DHI", "DHR", "DINO", "DIOD", "DIS", "DKS",
     "DLB", "DLR", "DLTR", "DLX", "DNOW", "DOC", "DOCN", "DOCS", "DOCU", "DORM",
     "DOV", "DOW", "DPZ", "DRH", "DRI", "DT", "DTE", "DTM", "DUK", "DUOL",
-    "DV", "DVA", "DVN", "DXC", "DXCM", "DXPE", "DY", "EAT", "EBAY", "EBC",
+    "DVA", "DVN", "DXC", "DXCM", "DXPE", "DY", "EAT", "EBAY", "EBC",
     "ECG", "ECHO", "ECL", "ECPG", "ED", "EEFT", "EFC", "EFX", "EG", "EGBN",
     "EGP", "EHC", "EIG", "EIX", "EL", "ELAN", "ELF", "ELS", "ELV", "EME",
     "EMN", "EMR", "ENOV", "ENPH", "ENR", "ENS", "ENSG", "ENTG", "ENVA", "EOG",
-    "EPAC", "EPAM", "EPC", "EPR", "EPRT", "EQH", "EQIX", "EQR", "EQT", "ERIE",
+    "EPAC", "EPAM", "EPC", "EPR", "EPRT", "EQH", "EQIX", "EQT", "ERIE",
     "ES", "ESAB", "ESE", "ESI", "ESNT", "ESS", "ETN", "ETR", "ETSY", "EVR",
     "EVRG", "EVTC", "EW", "EWBC", "EXC", "EXE", "EXEL", "EXLS", "EXP", "EXPD",
     "EXPE", "EXPO", "EXR", "EXTR", "EYE", "EZPW", "F", "FA", "FAF", "FANG",
@@ -142,33 +142,33 @@ WATCHLIST = [
     "GRBK", "GRMN", "GS", "GSHD", "GT", "GTES", "GTM", "GTY", "GVA", "GWRE",
     "GWW", "GXO", "H", "HAE", "HAFC", "HAL", "HALO", "HAS", "HASI", "HAYW",
     "HBAN", "HCA", "HCC", "HCI", "HCSG", "HD", "HE", "HFWA", "HGV", "HIG",
-    "HII", "HIMS", "HIW", "HL", "HLI", "HLIT", "HLNE", "HLT", "HLX", "HMN",
+    "HII", "HIMS", "HIW", "HL", "HLI", "HLIT", "HLNE", "HLT", "HMN",
     "HNI", "HOG", "HOMB", "HON", "HONA", "HOOD", "HOPE", "HP", "HPE", "HPQ",
     "HQY", "HR", "HRB", "HRL", "HRMY", "HSIC", "HST", "HSTM", "HSY", "HTH",
     "HTLD", "HTO", "HTZ", "HUBB", "HUBG", "HUM", "HWC", "HWKN", "HWM", "HXL",
-    "HZO", "IART", "IBKR", "IBM", "IBOC", "IBP", "ICE", "ICHR", "ICUI", "IDA",
+    "IART", "IBKR", "IBM", "IBOC", "IBP", "ICE", "ICHR", "ICUI", "IDA",
     "IDCC", "IDXX", "IESC", "IEX", "IFF", "IIPR", "IJR", "ILMN", "INCY", "INDB",
-    "INDV", "INGR", "INSP", "INSW", "INTC", "INTU", "INVA", "INVH", "INVX", "IOSP",
-    "IP", "IPAR", "IPGP", "IQV", "IR", "IRDM", "IRM", "IRT", "ISRG", "IT",
-    "ITGR", "ITRI", "ITT", "ITW", "IVT", "IVZ", "J", "JAZZ", "JBGS", "JBHT",
+    "INGR", "INSP", "INSW", "INTC", "INTU", "INVA", "INVH", "INVX", "IOSP",
+    "IP", "IPAR", "IPGP", "IQV", "IR", "IRM", "IRT", "ISRG", "IT",
+    "ITRI", "ITT", "ITW", "IVT", "IVZ", "J", "JAZZ", "JBGS", "JBHT",
     "JBL", "JBLU", "JBSS", "JBTM", "JCI", "JEF", "JJSF", "JKHY", "JLL", "JNJ",
     "JOE", "JPM", "JXN", "KAI", "KALU", "KBH", "KBR", "KD", "KDP", "KEX",
     "KEY", "KEYS", "KFY", "KGS", "KHC", "KIM", "KKR", "KLAC", "KLIC", "KMB",
     "KMI", "KMPR", "KMT", "KMX", "KN", "KNF", "KNSL", "KNTK", "KNX", "KO",
-    "KOP", "KR", "KRC", "KRG", "KRMN", "KRYS", "KSS", "KTB", "KTOS", "KVUE",
+    "KOP", "KR", "KRC", "KRG", "KRMN", "KRYS", "KSS", "KTB", "KTOS",
     "KWR", "L", "LAD", "LAMR", "LAUR", "LAZ", "LBRT", "LCII", "LDOS", "LEA",
-    "LECO", "LEG", "LEN", "LEU", "LFST", "LFUS", "LGIH", "LGND", "LH", "LHX",
+    "LECO", "LEN", "LEU", "LFST", "LFUS", "LGIH", "LGND", "LH", "LHX",
     "LIF", "LII", "LIN", "LITE", "LIVN", "LKFN", "LKQ", "LLY", "LMAT", "LMT",
     "LNC", "LNN", "LNT", "LNTH", "LOPE", "LOW", "LPG", "LPX", "LQDA", "LQDT",
     "LRCX", "LRN", "LSTR", "LTC", "LTH", "LULU", "LUMN", "LUV", "LVS", "LW",
-    "LXP", "LYB", "LYFT", "LYV", "LZ", "LZB", "M", "MA", "MAA", "MAC",
+    "LYB", "LYFT", "LYV", "LZ", "LZB", "M", "MA", "MAA", "MAC",
     "MAN", "MANH", "MAR", "MARA", "MAS", "MAT", "MATW", "MATX", "MBC", "MBGL",
     "MBIN", "MC", "MCD", "MCHP", "MCK", "MCO", "MCRI", "MCY", "MD", "MDLZ",
     "MDT", "MDU", "MEDP", "MELI", "MET", "META", "MFP", "MGEE", "MGM", "MGY",
-    "MHK", "MHO", "MIDD", "MIR", "MKC", "MKSI", "MKTX", "MLI", "MLKN", "MLM",
+    "MHK", "MHO", "MIDD", "MIR", "MKC", "MKSI", "MLI", "MLKN", "MLM",
     "MMI", "MMM", "MMS", "MMSI", "MNST", "MO", "MOG.A", "MOH", "MORN", "MOS",
     "MP", "MPC", "MPT", "MPWR", "MRCY", "MRK", "MRNA", "MRP", "MRSH", "MRTN",
-    "MRVL", "MS", "MSA", "MSCI", "MSEX", "MSFT", "MSGS", "MSI", "MSM", "MSTR",
+    "MRVL", "MS", "MSA", "MSCI", "MSEX", "MSFT", "MSI", "MSM", "MSTR",
     "MTB", "MTCH", "MTD", "MTDR", "MTG", "MTH", "MTN", "MTRN", "MTSI", "MTUS",
     "MTX", "MTZ", "MU", "MUR", "MUSA", "MWA", "MXL", "MYRG", "MZTI", "NABL",
     "NATL", "NAVI", "NBHC", "NBIS", "NBIX", "NBTB", "NCLH", "NDAQ", "NDSN", "NE",
@@ -176,25 +176,25 @@ WATCHLIST = [
     "NI", "NIC", "NJR", "NKE", "NLY", "NMIH", "NNN", "NOC", "NOG", "NOV",
     "NOVT", "NOW", "NPK", "NPO", "NRG", "NSC", "NSIT", "NSP", "NSSC", "NTAP",
     "NTCT", "NTNX", "NTRS", "NTST", "NUE", "NVDA", "NVR", "NVST", "NVT", "NWBI",
-    "NWE", "NWL", "NWN", "NWS", "NWSA", "NX", "NXPI", "NXRT", "NXST", "NXT",
-    "NYT", "O", "OC", "ODFL", "OFG", "OGE", "OGN", "OGS", "OHI", "OI",
+    "NWL", "NWN", "NWS", "NWSA", "NX", "NXPI", "NXRT", "NXST", "NXT",
+    "NYT", "O", "OC", "ODFL", "OFG", "OGE", "OGS", "OHI", "OI",
     "OII", "OKE", "OKTA", "OLED", "OLLI", "OLN", "OMC", "OMCL", "ON", "ONB",
     "ONTO", "OPCH", "OPLN", "ORA", "ORCL", "ORI", "ORLY", "OSIS", "OSK", "OSW",
     "OTIS", "OTTR", "OUT", "OVV", "OXY", "OZK", "P", "PAG", "PAHC", "PANW",
     "PARR", "PATH", "PATK", "PAYC", "PAYO", "PAYX", "PB", "PBF", "PBH", "PBI",
-    "PCAR", "PCG", "PCRX", "PCTY", "PDD", "PDFS", "PEB", "PECO", "PEG", "PEGA",
+    "PCAR", "PCG", "PCTY", "PDD", "PDFS", "PEB", "PECO", "PEG", "PEGA",
     "PEN", "PENG", "PENN", "PEP", "PFBC", "PFE", "PFG", "PFGC", "PFS", "PG",
     "PGNY", "PGR", "PH", "PHIN", "PHM", "PI", "PII", "PINS", "PIPR", "PJT",
     "PK", "PKG", "PLAB", "PLD", "PLMR", "PLNT", "PLTR", "PLUS", "PLXS", "PM",
     "PMT", "PNC", "PNFP", "PNR", "PNW", "PODD", "POOL", "POR", "POST", "POWI",
     "POWL", "PPC", "PPG", "PPL", "PPLI", "PR", "PRDO", "PRG", "PRGO", "PRGS",
-    "PRI", "PRIM", "PRKS", "PRLB", "PRSU", "PRU", "PRVA", "PSA", "PSKY", "PSMT",
+    "PRI", "PRIM", "PRKS", "PRLB", "PRSU", "PRU", "PRVA", "PSA", "PSMT",
     "PSN", "PSX", "PTC", "PTCT", "PTEN", "PTGX", "PTON", "PVH", "PWR", "PYPL",
-    "PZZA", "Q", "QCOM", "QDEL", "QLYS", "QNST", "QQQ", "QRVO", "QTWO", "R",
-    "RAL", "RAMP", "RBA", "RBC", "RCL", "RCUS", "RDN", "RDNT", "REG", "REGN",
+    "PZZA", "Q", "QCOM", "QDEL", "QLYS", "QNST", "QQQ", "QTWO", "R",
+    "RAL", "RBA", "RBC", "RCL", "RCUS", "RDN", "RDNT", "REG", "REGN",
     "RELY", "RES", "REX", "REXR", "REYN", "REZI", "RF", "RGA", "RGEN", "RGLD",
     "RH", "RHI", "RHP", "RITM", "RJF", "RKLB", "RL", "RLI", "RMBS", "RMD",
-    "RNG", "RNR", "RNST", "ROAD", "ROCK", "ROG", "ROIV", "ROK", "ROKU", "ROL",
+    "RNG", "RNR", "RNST", "ROAD", "ROCK", "ROG", "ROIV", "ROK", "ROL",
     "ROP", "ROST", "RPM", "RRC", "RRR", "RRX", "RS", "RSG", "RSI", "RTX",
     "RUN", "RUSHA", "RVTY", "RXO", "RYAN", "RYN", "SABR", "SAFE", "SAFT", "SAH",
     "SAIA", "SAIC", "SAM", "SANM", "SARO", "SBAC", "SBCF", "SBH", "SBRA", "SBSI",
@@ -207,8 +207,8 @@ WATCHLIST = [
     "SPSC", "SPSM", "SPXC", "SPY", "SR", "SRE", "SRPT", "SSB", "SSD", "ST",
     "STAA", "STAG", "STBA", "STC", "STE", "STEP", "STLD", "STRA", "STRL", "STT",
     "STWD", "STX", "STZ", "SUPN", "SW", "SWK", "SWKS", "SWX", "SXI", "SXT",
-    "SYF", "SYK", "SYNA", "SYY", "T", "TALO", "TAP", "TBBK", "TCBI", "TDC",
-    "TDG", "TDS", "TDW", "TDY", "TECH", "TEL", "TER", "TEX", "TFC", "TFIN",
+    "SYF", "SYK", "SYNA", "SYY", "T", "TALO", "TAP", "TBBK", "TDC",
+    "TDG", "TDS", "TDW", "TDY", "TEL", "TER", "TEX", "TFC", "TFIN",
     "TFX", "TGT", "TGTX", "THC", "THG", "THO", "THRM", "TILE", "TJX", "TKO",
     "TKR", "TLN", "TMDX", "TMO", "TMUS", "TNC", "TNDM", "TNL", "TOL", "TOST",
     "TPC", "TPL", "TPR", "TR", "TREX", "TRGP", "TRI", "TRIP", "TRMB", "TRMK",
@@ -218,12 +218,12 @@ WATCHLIST = [
     "UE", "UFCS", "UFPI", "UFPT", "UGI", "UHS", "ULS", "ULTA", "UMBF", "UNF",
     "UNFI", "UNH", "UNIT", "UNM", "UNP", "UPBD", "UPS", "UPWK", "URBN", "URI",
     "USB", "USFD", "USLM", "USPH", "UTHR", "UTI", "UTL", "UVV", "V", "VAC",
-    "VAL", "VC", "VCEL", "VCTR", "VCYT", "VECO", "VEEV", "VFC", "VGNT", "VIAV",
+    "VC", "VCEL", "VCTR", "VCYT", "VECO", "VEEV", "VFC", "VGNT", "VIAV",
     "VICI", "VICR", "VIOO", "VIR", "VIRT", "VLO", "VLTO", "VLY", "VMC", "VMI",
     "VNO", "VNOM", "VNT", "VOYA", "VRRM", "VRSK", "VRSN", "VRT", "VRTS", "VRTX",
     "VSAT", "VSEC", "VSH", "VSNT", "VST", "VSTS", "VSXY", "VTOL", "VTR", "VTRS",
     "VVV", "VVX", "VYX", "VZ", "WAB", "WABC", "WAFD", "WAL", "WAT", "WAY",
-    "WBD", "WBS", "WCC", "WD", "WDAY", "WDC", "WDFC", "WEC", "WELL", "WEN",
+    "WCC", "WD", "WDAY", "WDC", "WDFC", "WEC", "WELL", "WEN",
     "WERN", "WEX", "WFC", "WFRD", "WGO", "WH", "WHD", "WHR", "WINA", "WING",
     "WKC", "WLK", "WLY", "WM", "WMB", "WMG", "WMS", "WMT", "WOR", "WPC",
     "WRB", "WRBY", "WRLD", "WS", "WSBC", "WSC", "WSFS", "WSM", "WSO", "WST",
@@ -283,6 +283,11 @@ MARKET_NEWS_ARTICLES = 40
 # small set of candidates carrying enough context to argue about.
 SCREEN_LOOKBACK_DAYS = 400          # calendar days of daily bars (~275 trading days)
 SCREEN_MIN_BARS = 40                # skip symbols too newly listed to measure
+# Skip symbols whose last bar is this many calendar days behind the newest bar
+# in the fetch. A delisted name keeps its history, so it still ranks on frozen
+# prices: QRVO stopped trading on 2026-10-02 and was still a candidate in
+# December. Five days covers an illiquid name with no trade over a long weekend.
+SCREEN_MAX_BAR_LAG_DAYS = 5
 # Alpaca's free tier serves IEX bars, whose volume is only IEX's share of
 # consolidated tape — roughly an order of magnitude below real dollar volume. This
 # threshold is calibrated against that, not against true ADV: at $10M every current
@@ -306,6 +311,12 @@ SCREEN_RETRY_WAITS = (5, 20, 60)
 # check. (connect, read) seconds; the read limit is per socket read, not per
 # request, so a large bar chunk that is still streaming is not cut off.
 ALPACA_TIMEOUT = (10, 60)
+
+# Orders are refused once the account snapshot behind them is older than this.
+# A Mac that sleeps mid-cycle resumes hours later with the same data: cycle 105
+# placed two orders on a snapshot over nine hours old. A normal cycle takes
+# about five minutes.
+MAX_SNAPSHOT_AGE_MINUTES = 60
 
 # --- Storage --------------------------------------------------------------------
 DEFAULT_DB_PATH = "trading_agent.db"

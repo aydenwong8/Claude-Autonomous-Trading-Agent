@@ -80,6 +80,7 @@ from theses import (  # re-exported: agent.X must keep working
     CASE_FIELDS,
     _full_case,
     apply_thesis_lifecycle,
+    settle_exits,
     ORPHAN_EXIT_TRIGGER,
     _close_orphaned_theses,
 )
@@ -170,6 +171,7 @@ def run_decision_cycle(mode: str, watchlist: list[str], db_path: str) -> None:
         drawdown_news = fetch_drawdown_news(
             conn, market.drawdown_windows, market.drawdown_lookup_failed,
         )
+        exits_filled = settle_exits(conn, portfolio, now)
         theses = fetch_open_theses(conn)
         actions = fetch_action_history(conn)
         fundamentals = fundamentals_for(conn, portfolio, market, now)
@@ -180,7 +182,7 @@ def run_decision_cycle(mode: str, watchlist: list[str], db_path: str) -> None:
         )
         trades, reviews, raw_response, usage = get_claude_decision(prompt)
         validated = validate_trades(trades, portfolio, mode)
-        execute_trades(validated, mode, markettime.fmt_et_date(now))
+        execute_trades(validated, mode, markettime.fmt_et_date(now), portfolio.timestamp)
         # Logged before the lifecycle runs so the audit record of what was
         # decided exists before any state derived from it, and so revisions can
         # name the cycle that made them.
@@ -191,6 +193,7 @@ def run_decision_cycle(mode: str, watchlist: list[str], db_path: str) -> None:
         thesis_counts = apply_thesis_lifecycle(
             conn, validated, reviews, portfolio, now, cycle_id,
         )
+        thesis_counts["closed"] = exits_filled
         cycles_completed = 1
         prompt_path = write_prompt_log(cycle_id, prompt, mode, now, version)
         _print_cycle_summary(

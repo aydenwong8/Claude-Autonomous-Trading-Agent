@@ -23,6 +23,7 @@ import markettime
 import metrics
 import performance as perf
 from agent import _data_client, _trading_client
+from broker import fetch_asset, fetch_raw_positions
 
 
 def experiment_start(db_path: str) -> datetime | None:
@@ -114,22 +115,22 @@ def fetch_holdings(mode: str) -> list[dict]:
     """
     client = _trading_client(mode)
     holdings = []
-    for p in client.get_all_positions():
+    for p in fetch_raw_positions(client):
         try:
-            company = client.get_asset(p.symbol).name
+            company = fetch_asset(client, p["symbol"])["name"]
         except Exception:
-            company = p.symbol
+            company = p["symbol"]
         holdings.append(
             {
                 "company": company,
-                "symbol": p.symbol,
-                "price": float(p.current_price),
-                "qty": float(p.qty),
-                "value": float(p.market_value),
-                "day_change_usd": float(p.unrealized_intraday_pl),
-                "day_change_pct": float(p.unrealized_intraday_plpc) * 100,
-                "roi_usd": float(p.unrealized_pl),
-                "roi_pct": float(p.unrealized_plpc) * 100,
+                "symbol": p["symbol"],
+                "price": float(p["current_price"]),
+                "qty": float(p["qty"]),
+                "value": float(p["market_value"]),
+                "day_change_usd": float(p["unrealized_intraday_pl"]),
+                "day_change_pct": float(p["unrealized_intraday_plpc"]) * 100,
+                "roi_usd": float(p["unrealized_pl"]),
+                "roi_pct": float(p["unrealized_plpc"]) * 100,
             }
         )
     holdings.sort(key=lambda h: h["value"], reverse=True)

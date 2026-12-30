@@ -18,22 +18,18 @@ NOW = datetime(2026, 10, 2, 20, 30, tzinfo=timezone.utc)
 OK = (True, None)
 
 
-class FakeAsset:
-    def __init__(self, tradable: bool):
-        self.tradable = tradable
-
-
 class FakeBroker:
-    """Stands in for Alpaca's TradingClient; validation only calls get_asset."""
+    """Stands in for Alpaca's TradingClient; validation only reads /assets/{symbol}."""
 
     def __init__(self):
         self.untradable: set[str] = set()
         self.unknown: set[str] = set()
 
-    def get_asset(self, symbol):
+    def get(self, path):
+        symbol = path.removeprefix("/assets/")
         if symbol in self.unknown:
             raise RuntimeError(f"asset not found: {symbol}")
-        return FakeAsset(symbol not in self.untradable)
+        return {"tradable": symbol not in self.untradable}
 
 
 @pytest.fixture

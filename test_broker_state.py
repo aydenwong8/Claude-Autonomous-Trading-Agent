@@ -20,7 +20,7 @@ def account(cash="10000", equity="20000"):
 
 
 def position(symbol="AAPL", qty="10", market_value="2000", avg_entry_price="190"):
-    return SimpleNamespace(
+    return dict(
         symbol=symbol, qty=qty, market_value=market_value, avg_entry_price=avg_entry_price,
     )
 
@@ -43,7 +43,8 @@ class FakeClient:
     def get_account(self):
         return self.acct
 
-    def get_all_positions(self):
+    def get(self, path):
+        assert path == "/positions"
         return self.positions
 
     def get_orders(self, _request):
